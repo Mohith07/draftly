@@ -114,6 +114,13 @@ class DraftCreate(DraftBase):
     context_message_id: Optional[int] = None
 
 
+class DraftUpdate(BaseModel):
+    body: Optional[str] = None
+    status: Optional[str] = None
+    confidence_level: Optional[str] = None
+    source_ids: Optional[List[int]] = None
+
+
 class DraftOut(DraftBase):
     id: int
     user_id: int

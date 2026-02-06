@@ -51,7 +51,7 @@ async def get_draft(
 @r.patch("/drafts/{draft_id}", response_model=schemas.DraftOut)
 async def update_draft(
     draft_id: int,
-    draft: schemas.DraftCreate,
+    draft: schemas.DraftUpdate,
     db: Session = Depends(get_db),
     current_user=Depends(get_current_active_user),
 ):
