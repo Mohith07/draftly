@@ -1,9 +1,14 @@
 import React, { FC } from 'react';
-import { fetchUtils, Admin as ReactAdmin, Resource } from 'react-admin';
+import { fetchUtils, Admin as ReactAdmin, Resource, CustomRoutes } from 'react-admin';
+import { Route } from 'react-router-dom';
 import simpleRestProvider from 'ra-data-simple-rest';
 import authProvider from './authProvider';
 
 import { UserList, UserEdit, UserCreate } from './Users';
+import { InboxPage } from './pages/InboxPage';
+import { KnowledgeList, KnowledgeEdit, KnowledgeCreate } from './resources/Knowledge';
+import { DraftList, DraftEdit, DraftCreate } from './resources/Drafts';
+import { DraftlyLayout } from './Layout';
 
 const httpClient = (url: any, options: any) => {
   if (!options) {
@@ -13,25 +18,23 @@ const httpClient = (url: any, options: any) => {
     options.headers = new Headers({ Accept: 'application/json' });
   }
   const token = localStorage.getItem('token');
-  options.headers.set('Authorization', `Bearer ${token}`);
+  if (token) {
+    options.headers.set('Authorization', `Bearer ${token}`);
+  }
   return fetchUtils.fetchJson(url, options);
 };
 
-const dataProvider = simpleRestProvider('api/v1', httpClient);
+const dataProvider = simpleRestProvider('/api/v1', httpClient);
 
 export const Admin: FC = () => {
   return (
-    <ReactAdmin dataProvider={dataProvider} authProvider={authProvider}>
-      {(permissions: 'admin' | 'user') => [
-        permissions === 'admin' ? (
-          <Resource
-            name="users"
-            list={UserList}
-            edit={UserEdit}
-            create={UserCreate}
-          />
-        ) : null,
-      ]}
+    <ReactAdmin dataProvider={dataProvider} authProvider={authProvider} layout={DraftlyLayout}>
+      <CustomRoutes>
+        <Route path="/inbox" element={<InboxPage />} />
+      </CustomRoutes>
+      <Resource name="knowledge" list={KnowledgeList} edit={KnowledgeEdit} create={KnowledgeCreate} />
+      <Resource name="drafts" list={DraftList} edit={DraftEdit} create={DraftCreate} />
+      <Resource name="users" list={UserList} edit={UserEdit} create={UserCreate} />
     </ReactAdmin>
   );
 };
