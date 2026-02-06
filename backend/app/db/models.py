@@ -1,48 +1,139 @@
 from datetime import datetime
 
 from sqlalchemy import (
-    BigInteger,
     Boolean,
     Column,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     String,
-    UniqueConstraint,
+    Text,
 )
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import relationship
 
 from .session import Base
 
 
 class User(Base):
-    __tablename__ = "user"
+    __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String, unique=True, index=True, nullable=False)
-    first_name = Column(String)
-    last_name = Column(String)
     hashed_password = Column(String, nullable=False)
     is_active = Column(Boolean, default=True)
-    is_superuser = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
-    github_installation = relationship(
-        "GitHubInstallation", back_populates="user", uselist=False
-    )
+    whatsapp_accounts = relationship("WhatsAppAccount", back_populates="user")
+    knowledge_sources = relationship("KnowledgeSource", back_populates="user")
+    drafts = relationship("Draft", back_populates="user")
 
 
-class GitHubInstallation(Base):
-    __tablename__ = "github_installations"
-    __table_args__ = (UniqueConstraint("installation_id"),)
+class WhatsAppAccount(Base):
+    __tablename__ = "whatsapp_accounts"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("user.id"), nullable=False, index=True)
-    installation_id = Column(BigInteger, nullable=False, unique=True, index=True)
-    account_login = Column(String, nullable=False)
-    account_type = Column(String, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    provider = Column(String, default="meta", nullable=False)
+    phone_number_id = Column(String, nullable=True)
+    phone_number = Column(String, nullable=True)
+    status = Column(String, default="disconnected", nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False
-    )
 
-    user = relationship("User", back_populates="github_installation")
+    user = relationship("User", back_populates="whatsapp_accounts")
+    conversations = relationship("Conversation", back_populates="account")
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    account_id = Column(Integer, ForeignKey("whatsapp_accounts.id"), nullable=False)
+    customer_phone = Column(String, index=True, nullable=False)
+    last_message_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    account = relationship("WhatsAppAccount", back_populates="conversations")
+    messages = relationship("Message", back_populates="conversation")
+    drafts = relationship("Draft", back_populates="conversation")
+
+
+class Message(Base):
+    __tablename__ = "whatsapp_messages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    conversation_id = Column(Integer, ForeignKey("conversations.id"), nullable=False)
+    direction = Column(String, nullable=False)  # inbound|outbound
+    wa_message_id = Column(String, index=True, nullable=True)
+    from_number = Column(String, nullable=True)
+    to_number = Column(String, nullable=True)
+    msg_type = Column(String, default="text", nullable=False)
+    body_text = Column(Text, nullable=True)
+    media_url = Column(String, nullable=True)
+    received_at = Column(DateTime, default=datetime.utcnow, nullable=True)
+    sent_at = Column(DateTime, nullable=True)
+    raw_payload = Column(JSONB, nullable=True)
+
+    conversation = relationship("Conversation", back_populates="messages")
+
+
+class KnowledgeSource(Base):
+    __tablename__ = "knowledge_sources"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    name = Column(String, nullable=False)
+    type = Column(String, nullable=False)  # excel|pdf|text|url
+    category = Column(String, nullable=True)
+    status = Column(String, default="pending", nullable=False)
+    metadata = Column(JSONB, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    user = relationship("User", back_populates="knowledge_sources")
+    chunks = relationship("KnowledgeChunk", back_populates="source")
+
+
+class KnowledgeChunk(Base):
+    __tablename__ = "knowledge_chunks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    source_id = Column(Integer, ForeignKey("knowledge_sources.id"), nullable=False)
+    chunk_index = Column(Integer, nullable=False)
+    content = Column(Text, nullable=False)
+    embedding = Column(ARRAY(Float), nullable=True)
+    token_count = Column(Integer, nullable=True)
+
+    source = relationship("KnowledgeSource", back_populates="chunks")
+
+
+class Draft(Base):
+    __tablename__ = "drafts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    conversation_id = Column(Integer, ForeignKey("conversations.id"), nullable=True)
+    context_message_id = Column(Integer, ForeignKey("whatsapp_messages.id"), nullable=True)
+    body = Column(Text, nullable=False)
+    status = Column(String, default="suggested", nullable=False)
+    confidence_level = Column(String, nullable=True)
+    source_ids = Column(JSONB, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    user = relationship("User", back_populates="drafts")
+    conversation = relationship("Conversation", back_populates="drafts")
+
+
+class SendRequest(Base):
+    __tablename__ = "send_requests"
+
+    id = Column(Integer, primary_key=True, index=True)
+    draft_id = Column(Integer, ForeignKey("drafts.id"), nullable=False)
+    account_id = Column(Integer, ForeignKey("whatsapp_accounts.id"), nullable=False)
+    to_number = Column(String, nullable=False)
+    status = Column(String, default="queued", nullable=False)
+    provider_message_id = Column(String, nullable=True)
+    error_message = Column(Text, nullable=True)
+    queued_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    sent_at = Column(DateTime, nullable=True)

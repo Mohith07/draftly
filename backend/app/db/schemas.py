@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict
 
@@ -7,56 +7,135 @@ from pydantic import BaseModel, ConfigDict
 class UserBase(BaseModel):
     email: str
     is_active: bool = True
-    is_superuser: bool = False
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
-
-
-class UserOut(UserBase):
-    model_config = ConfigDict(from_attributes=True)
 
 
 class UserCreate(UserBase):
     password: str
 
-    model_config = ConfigDict(from_attributes=True)
 
-
-class UserEdit(UserBase):
-    password: Optional[str] = None
-
-    model_config = ConfigDict(from_attributes=True)
-
-
-class User(UserBase):
+class UserOut(UserBase):
     id: int
+    created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
 
 
-class Token(BaseModel):
-    access_token: str
-    token_type: str
+class WhatsAppAccountBase(BaseModel):
+    provider: str = "meta"
+    phone_number_id: Optional[str] = None
+    phone_number: Optional[str] = None
+    status: str = "disconnected"
 
 
-class TokenData(BaseModel):
-    email: Optional[str] = None
-    permissions: str = "user"
-
-
-class GitHubInstallationBase(BaseModel):
-    installation_id: int
-    account_login: str
-    account_type: str
-
-
-class GitHubInstallationCreate(GitHubInstallationBase):
+class WhatsAppAccountCreate(WhatsAppAccountBase):
     user_id: int
 
 
-class GitHubInstallation(GitHubInstallationBase):
+class WhatsAppAccountOut(WhatsAppAccountBase):
     id: int
+    user_id: int
     created_at: datetime
-    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ConversationBase(BaseModel):
+    customer_phone: str
+
+
+class ConversationCreate(ConversationBase):
+    account_id: int
+
+
+class ConversationOut(ConversationBase):
+    id: int
+    account_id: int
+    last_message_at: Optional[datetime] = None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class MessageBase(BaseModel):
+    direction: str
+    msg_type: str = "text"
+    body_text: Optional[str] = None
+    from_number: Optional[str] = None
+    to_number: Optional[str] = None
+    wa_message_id: Optional[str] = None
+
+
+class MessageCreate(MessageBase):
+    conversation_id: int
+
+
+class MessageOut(MessageBase):
+    id: int
+    conversation_id: int
+    received_at: Optional[datetime] = None
+    sent_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class KnowledgeSourceBase(BaseModel):
+    name: str
+    type: str
+    category: Optional[str] = None
+    status: str = "pending"
+
+
+class KnowledgeSourceCreate(KnowledgeSourceBase):
+    user_id: int
+
+
+class KnowledgeSourceOut(KnowledgeSourceBase):
+    id: int
+    user_id: int
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class DraftBase(BaseModel):
+    body: str
+    status: str = "suggested"
+    confidence_level: Optional[str] = None
+    source_ids: Optional[List[int]] = None
+
+
+class DraftCreate(DraftBase):
+    user_id: int
+    conversation_id: Optional[int] = None
+    context_message_id: Optional[int] = None
+
+
+class DraftOut(DraftBase):
+    id: int
+    user_id: int
+    conversation_id: Optional[int] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SendRequestBase(BaseModel):
+    draft_id: int
+    account_id: int
+    to_number: str
+
+
+class SendRequestCreate(SendRequestBase):
+    pass
+
+
+class SendRequestOut(SendRequestBase):
+    id: int
+    status: str
+    provider_message_id: Optional[str] = None
+    error_message: Optional[str] = None
+    queued_at: datetime
+    sent_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
