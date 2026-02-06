@@ -2,7 +2,6 @@ from datetime import timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status, Form
-from fastapi.security import OAuth2PasswordRequestForm
 
 from app.core import security
 from app.core.auth import authenticate_user, sign_up_new_user
@@ -48,12 +47,8 @@ async def login(
     access_token_expires = timedelta(
         minutes=security.ACCESS_TOKEN_EXPIRE_MINUTES
     )
-    if user.is_superuser:
-        permissions = "admin"
-    else:
-        permissions = "user"
     access_token = security.create_access_token(
-        data={"sub": user.email, "permissions": permissions},
+        data={"sub": user.email, "permissions": "user"},
         expires_delta=access_token_expires,
     )
 
@@ -75,12 +70,8 @@ async def signup(
     access_token_expires = timedelta(
         minutes=security.ACCESS_TOKEN_EXPIRE_MINUTES
     )
-    if user.is_superuser:
-        permissions = "admin"
-    else:
-        permissions = "user"
     access_token = security.create_access_token(
-        data={"sub": user.email, "permissions": permissions},
+        data={"sub": user.email, "permissions": "user"},
         expires_delta=access_token_expires,
     )
 

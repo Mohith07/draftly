@@ -22,7 +22,7 @@ async def get_current_user(
         email: str = payload.get("sub")
         if email is None:
             raise credentials_exception
-        permissions: str = payload.get("permissions")
+        permissions: str = payload.get("permissions", "user")
         token_data = schemas.TokenData(email=email, permissions=permissions)
     except PyJWTError:
         raise credentials_exception
@@ -37,16 +37,6 @@ async def get_current_active_user(
 ):
     if not current_user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
-    return current_user
-
-
-async def get_current_active_superuser(
-    current_user: models.User = Depends(get_current_user),
-) -> models.User:
-    if not current_user.is_superuser:
-        raise HTTPException(
-            status_code=403, detail="The user doesn't have enough privileges"
-        )
     return current_user
 
 
@@ -69,7 +59,6 @@ def sign_up_new_user(db, email: str, password: str):
             email=email,
             password=password,
             is_active=True,
-            is_superuser=False,
         ),
     )
     return new_user
