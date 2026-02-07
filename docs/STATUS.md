@@ -7,8 +7,8 @@
 - [x] Inbox polish (spacing, empty states, button hierarchy)
 - [x] Small-screen button alignment fix
 - [x] Trust cues in Draft panel (citations, “Why this draft?”, safety checklist)
-- [ ] Conversation list triage (preview, unread badge, time‑since, status)
-- [ ] Thread header with customer context (name/phone, tags, SLA)
+- [x] Conversation list triage (preview, unread badge, time‑since, status)
+- [x] Thread header with customer context (name/phone, tags, SLA)
 - [ ] Draft panel versions/diff + tone selector
 - [ ] Optional: tabbed mobile inbox (Conversations / Thread / Draft)
 
