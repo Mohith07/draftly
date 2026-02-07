@@ -1,18 +1,58 @@
-import React from 'react';
-import { Box, Grid, Paper, Typography, List, ListItem, ListItemAvatar, Avatar, ListItemText, Chip, Divider, Button, TextField, Stack } from '@mui/material';
+import React, { useEffect, useState } from 'react';
+import { Box, Grid, Paper, Typography, List, ListItem, ListItemAvatar, Avatar, ListItemText, Chip, Divider, Button, TextField, Stack, CircularProgress } from '@mui/material';
 
-const mockConversations = [
-  { id: 1, name: 'Aditi', last: 'Is 2BHK available?', time: '2m', status: 'Open' },
-  { id: 2, name: 'Rahul', last: 'Pricing for tutoring?', time: '8m', status: 'Pending' },
-  { id: 3, name: 'Neha', last: 'Can I reschedule?', time: '1h', status: 'Open' },
-];
+type Conversation = {
+  id: number;
+  customer_phone: string;
+  last_message_at?: string;
+};
 
-const mockMessages = [
-  { id: 1, from: 'customer', text: 'Hi, is the 2BHK still available?' },
-  { id: 2, from: 'agent', text: 'Yes, it is. Would you like to schedule a visit?' },
-];
+type Message = {
+  id: number;
+  direction: string;
+  body_text?: string;
+};
+
+const fetchJson = async (url: string) => {
+  const token = localStorage.getItem('token');
+  const res = await fetch(url, {
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+  if (!res.ok) throw new Error('Failed to fetch');
+  return res.json();
+};
 
 export const InboxPage: React.FC = () => {
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true);
+      try {
+        const data = await fetchJson('/api/v1/conversations?account_id=1');
+        setConversations(data);
+        if (data.length > 0) {
+          setSelectedId(data[0].id);
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    const loadMessages = async () => {
+      const data = await fetchJson(`/api/v1/conversations/${selectedId}/messages`);
+      setMessages(data);
+    };
+    loadMessages();
+  }, [selectedId]);
+
   return (
     <Box p={2}>
       <Typography variant="h5" fontWeight={600} mb={2}>Inbox</Typography>
@@ -22,27 +62,30 @@ export const InboxPage: React.FC = () => {
             <Box p={1}>
               <Typography variant="subtitle2" color="text.secondary">Conversations</Typography>
             </Box>
-            <List>
-              {mockConversations.map((c) => (
-                <ListItem key={c.id} button>
-                  <ListItemAvatar><Avatar>{c.name[0]}</Avatar></ListItemAvatar>
-                  <ListItemText primary={c.name} secondary={c.last} />
-                  <Stack alignItems="flex-end" spacing={0.5}>
-                    <Typography variant="caption">{c.time}</Typography>
-                    <Chip size="small" label={c.status} />
-                  </Stack>
-                </ListItem>
-              ))}
-            </List>
+            {loading ? (
+              <Box p={2} display="flex" justifyContent="center"><CircularProgress size={20} /></Box>
+            ) : (
+              <List>
+                {conversations.map((c) => (
+                  <ListItem key={c.id} button selected={c.id === selectedId} onClick={() => setSelectedId(c.id)}>
+                    <ListItemAvatar><Avatar>{c.customer_phone?.[0] || '?'}</Avatar></ListItemAvatar>
+                    <ListItemText primary={c.customer_phone} secondary={c.last_message_at ? new Date(c.last_message_at).toLocaleString() : ''} />
+                    <Stack alignItems="flex-end" spacing={0.5}>
+                      <Chip size="small" label="Open" />
+                    </Stack>
+                  </ListItem>
+                ))}
+              </List>
+            )}
           </Paper>
         </Grid>
         <Grid item xs={12} md={6}>
           <Paper variant="outlined" sx={{ height: '75vh', overflow: 'auto', p: 2 }}>
             <Typography variant="subtitle2" color="text.secondary" mb={1}>Thread</Typography>
-            {mockMessages.map((m) => (
-              <Box key={m.id} mb={1} textAlign={m.from === 'customer' ? 'left' : 'right'}>
+            {messages.map((m) => (
+              <Box key={m.id} mb={1} textAlign={m.direction === 'inbound' ? 'left' : 'right'}>
                 <Paper sx={{ display: 'inline-block', p: 1.5, maxWidth: '70%' }}>
-                  <Typography variant="body2">{m.text}</Typography>
+                  <Typography variant="body2">{m.body_text}</Typography>
                 </Paper>
               </Box>
             ))}

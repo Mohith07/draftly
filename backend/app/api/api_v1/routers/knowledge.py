@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from app.db import models, schemas
@@ -23,15 +23,18 @@ async def create_source(
 
 @r.get("/knowledge", response_model=list[schemas.KnowledgeSourceOut])
 async def list_sources(
+    response,
     db: Session = Depends(get_db),
     current_user=Depends(get_current_active_user),
 ):
-    return (
+    sources = (
         db.query(models.KnowledgeSource)
         .filter(models.KnowledgeSource.user_id == current_user.id)
         .order_by(models.KnowledgeSource.created_at.desc())
         .all()
     )
+    response.headers["Content-Range"] = f"0-{max(len(sources)-1,0)}/{len(sources)}"
+    return sources
 
 
 @r.get("/knowledge/{source_id}", response_model=schemas.KnowledgeSourceOut)

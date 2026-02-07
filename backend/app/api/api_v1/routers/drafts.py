@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from app.db import models, schemas
@@ -24,15 +24,18 @@ async def create_draft(
 
 @r.get("/drafts", response_model=list[schemas.DraftOut])
 async def list_drafts(
+    response,
     db: Session = Depends(get_db),
     current_user=Depends(get_current_active_user),
 ):
-    return (
+    drafts = (
         db.query(models.Draft)
         .filter(models.Draft.user_id == current_user.id)
         .order_by(models.Draft.created_at.desc())
         .all()
     )
+    response.headers["Content-Range"] = f"0-{max(len(drafts)-1,0)}/{len(drafts)}"
+    return drafts
 
 
 @r.get("/drafts/{draft_id}", response_model=schemas.DraftOut)
