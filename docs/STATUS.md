@@ -2,6 +2,7 @@
 
 ## UX / Product (Inbox)
 - [x] Landing page implemented
+- [x] Landing page redesign (clean, professional, premium UI)
 - [x] Responsive UX fixes (Inbox + Knowledge/Drafts)
 - [x] Inbox polish (spacing, empty states, button hierarchy)
 - [x] Small-screen button alignment fix
