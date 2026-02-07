@@ -22,7 +22,9 @@ const httpClient = (url: any, options: any) => {
   if (token) {
     options.headers.set('Authorization', `Bearer ${token}`);
   }
-  return fetchUtils.fetchJson(url, options);
+  return fetchUtils.fetchJson(url, options).catch((err: any) => {
+    throw new fetchUtils.HttpError(err?.message || 'API error', err?.status || 500, err?.body);
+  });
 };
 
 const dataProvider = simpleRestProvider('/api/v1', httpClient);

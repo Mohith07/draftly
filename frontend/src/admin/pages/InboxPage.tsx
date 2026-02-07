@@ -24,6 +24,7 @@ import {
   Badge,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
+import { useNotify } from 'react-admin';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import LinkIcon from '@mui/icons-material/Link';
@@ -74,6 +75,8 @@ export const InboxPage: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const notify = useNotify();
   const theme = useTheme();
   const isSmDown = useMediaQuery(theme.breakpoints.down('sm'));
 
@@ -85,12 +88,16 @@ export const InboxPage: React.FC = () => {
   useEffect(() => {
     const load = async () => {
       setLoading(true);
+      setError(null);
       try {
         const data = await fetchJson('/api/v1/conversations?account_id=1');
         setConversations(data);
         if (data.length > 0) {
           setSelectedId(data[0].id);
         }
+      } catch (e: any) {
+        setError('Failed to load conversations.');
+        notify('Failed to load inbox', { type: 'error' });
       } finally {
         setLoading(false);
       }
@@ -101,11 +108,15 @@ export const InboxPage: React.FC = () => {
   useEffect(() => {
     if (!selectedId) return;
     const loadMessages = async () => {
-      const data = await fetchJson(`/api/v1/conversations/${selectedId}/messages`);
-      setMessages(data);
+      try {
+        const data = await fetchJson(`/api/v1/conversations/${selectedId}/messages`);
+        setMessages(data);
+      } catch (e: any) {
+        notify('Failed to load messages', { type: 'error' });
+      }
     };
     loadMessages();
-  }, [selectedId]);
+  }, [selectedId, notify]);
 
   return (
     <Box sx={{ p: { xs: 2, sm: 3 }, bgcolor: 'background.default', minHeight: '100%' }}>
@@ -116,6 +127,9 @@ export const InboxPage: React.FC = () => {
         </Typography>
       </Box>
 
+      {error && (
+        <Alert severity="warning" sx={{ mb: 2 }}>{error}</Alert>
+      )}
       <Grid container spacing={2.5}>
         <Grid item xs={12} md={3}>
           <Paper variant="outlined" sx={{ height: { xs: 'auto', md: '75vh' }, minHeight: { xs: 240, md: 'auto' }, display: 'flex', flexDirection: 'column' }}>

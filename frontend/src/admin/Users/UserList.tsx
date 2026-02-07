@@ -8,9 +8,15 @@ import {
   EmailField,
   EditButton,
 } from 'react-admin';
+import { EmptyState } from '../components/EmptyState';
+import { ListSkeleton } from '../components/ListSkeleton';
 
 export const UserList: FC = (props) => (
-  <List {...props}>
+  <List
+    {...props}
+    empty={<EmptyState title="No users yet" description="Invite teammates to collaborate on replies." />}
+    loading={<ListSkeleton rows={6} columns={4} />}
+  >
     <Datagrid rowClick="edit">
       <TextField source="id" />
       <EmailField source="email" />

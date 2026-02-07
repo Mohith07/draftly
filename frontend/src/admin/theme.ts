@@ -17,5 +17,17 @@ export const draftlyTheme = createTheme({
   components: {
     MuiPaper: { styleOverrides: { root: { borderRadius: 12 } } },
     MuiButton: { styleOverrides: { root: { borderRadius: 10 } } },
+    RaMenuItemLink: {
+      styleOverrides: {
+        root: {
+          borderRadius: 10,
+          margin: '4px 12px',
+          '&.RaMenuItemLink-active': {
+            backgroundColor: 'rgba(15,118,110,0.08)',
+            color: '#0F766E',
+          },
+        },
+      },
+    },
   },
 });
