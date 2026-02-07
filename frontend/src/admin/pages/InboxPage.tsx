@@ -158,10 +158,10 @@ export const InboxPage: React.FC = () => {
                 placeholder="Draft reply appears here..."
                 helperText="Edit before sending or regenerate a new draft."
               />
-              <Stack direction={isSmDown ? 'column' : 'row'} spacing={1} mt={2} justifyContent="flex-end">
-                <Button variant="contained" fullWidth={isSmDown}>Approve & Send</Button>
-                <Button variant="outlined" fullWidth={isSmDown}>Regenerate</Button>
-                <Button variant="text" color="secondary" fullWidth={isSmDown}>Discard</Button>
+              <Stack direction={isSmDown ? 'column' : 'row'} spacing={1} mt={2} justifyContent={isSmDown ? 'stretch' : 'flex-end'} alignItems={isSmDown ? 'stretch' : 'center'}>
+                <Button variant="contained" fullWidth={isSmDown} sx={{ minWidth: isSmDown ? '100%' : 0 }}>Approve & Send</Button>
+                <Button variant="outlined" fullWidth={isSmDown} sx={{ minWidth: isSmDown ? '100%' : 0 }}>Regenerate</Button>
+                <Button variant="text" color="secondary" fullWidth={isSmDown} sx={{ minWidth: isSmDown ? '100%' : 0 }}>Discard</Button>
               </Stack>
               <Box mt="auto" pt={2}>
                 <Chip size="small" label="Confidence: High" color="success" variant="outlined" />
@@ -172,4 +172,4 @@ export const InboxPage: React.FC = () => {
       </Grid>
     </Box>
   );
-};
+}
