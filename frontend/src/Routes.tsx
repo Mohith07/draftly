@@ -1,7 +1,7 @@
 import React, { FC, useEffect } from 'react';
 import { Routes as RouterRoutes, Route, Navigate, useNavigate } from 'react-router-dom';
 
-import { Login, SignUp } from './views';
+import { Login, SignUp, LandingPage } from './views';
 import { Admin } from './admin';
 import { logout } from './utils/auth';
 
@@ -19,7 +19,7 @@ const Logout: FC = () => {
 export const Routes: FC = () => (
   <RouterRoutes>
     <Route path="/admin/*" element={<Admin />} />
-    <Route path="/" element={<Navigate to="/admin/inbox" replace />} />
+    <Route path="/" element={<LandingPage />} />
     <Route path="/login" element={<Login />} />
     <Route path="/signup" element={<SignUp />} />
     <Route path="/logout" element={<Logout />} />
