@@ -9,7 +9,7 @@ from app.db.crud import (
     delete_user,
     edit_user,
 )
-from app.db.schemas import UserCreate, UserEdit, User, UserOut
+from app.db.schemas import UserCreate, UserEdit, UserOut
 from app.core.auth import get_current_active_user
 
 users_router = r = APIRouter()
@@ -17,7 +17,7 @@ users_router = r = APIRouter()
 
 @r.get(
     "/users",
-    response_model=t.List[User],
+    response_model=t.List[UserOut],
     response_model_exclude_none=True,
 )
 async def users_list(
@@ -30,14 +30,14 @@ async def users_list(
     return users
 
 
-@r.get("/users/me", response_model=User, response_model_exclude_none=True)
+@r.get("/users/me", response_model=UserOut, response_model_exclude_none=True)
 async def user_me(current_user=Depends(get_current_active_user)):
     return current_user
 
 
 @r.get(
     "/users/{user_id}",
-    response_model=User,
+    response_model=UserOut,
     response_model_exclude_none=True,
 )
 async def user_details(
@@ -50,7 +50,7 @@ async def user_details(
     return user
 
 
-@r.post("/users", response_model=User, response_model_exclude_none=True)
+@r.post("/users", response_model=UserOut, response_model_exclude_none=True)
 async def user_create(
     request: Request,
     user: UserCreate,
@@ -61,7 +61,7 @@ async def user_create(
 
 
 @r.put(
-    "/users/{user_id}", response_model=User, response_model_exclude_none=True
+    "/users/{user_id}", response_model=UserOut, response_model_exclude_none=True
 )
 async def user_edit(
     request: Request,
@@ -74,7 +74,7 @@ async def user_edit(
 
 
 @r.delete(
-    "/users/{user_id}", response_model=User, response_model_exclude_none=True
+    "/users/{user_id}", response_model=UserOut, response_model_exclude_none=True
 )
 async def user_delete(
     request: Request,
