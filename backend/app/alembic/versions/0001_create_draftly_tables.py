@@ -77,7 +77,7 @@ def upgrade():
         sa.Column("type", sa.String(), nullable=False),
         sa.Column("category", sa.String(), nullable=True),
         sa.Column("status", sa.String(), nullable=False),
-        sa.Column("metadata", postgresql.JSONB(), nullable=True),
+        sa.Column("meta", postgresql.JSONB(), nullable=True),
         sa.Column("created_at", sa.DateTime(), nullable=False),
     )
 

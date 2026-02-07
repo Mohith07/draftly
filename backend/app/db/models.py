@@ -87,7 +87,7 @@ class KnowledgeSource(Base):
     type = Column(String, nullable=False)  # excel|pdf|text|url
     category = Column(String, nullable=True)
     status = Column(String, default="pending", nullable=False)
-    metadata = Column(JSONB, nullable=True)
+    meta = Column(JSONB, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     user = relationship("User", back_populates="knowledge_sources")

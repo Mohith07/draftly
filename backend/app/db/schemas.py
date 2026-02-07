@@ -87,6 +87,7 @@ class KnowledgeSourceBase(BaseModel):
     type: str
     category: Optional[str] = None
     status: str = "pending"
+    meta: Optional[dict] = None
 
 
 class KnowledgeSourceCreate(KnowledgeSourceBase):
