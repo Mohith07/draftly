@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Grid, Paper, Typography, List, ListItem, ListItemAvatar, Avatar, ListItemText, Chip, Button, TextField, Stack, CircularProgress, ListItemButton } from '@mui/material';
+import { Box, Grid, Paper, Typography, List, ListItem, ListItemAvatar, Avatar, ListItemText, Chip, Button, TextField, Stack, CircularProgress, ListItemButton, useMediaQuery } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 
 type Conversation = {
   id: number;
@@ -27,6 +28,8 @@ export const InboxPage: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const theme = useTheme();
+  const isSmDown = useMediaQuery(theme.breakpoints.down('sm'));
 
   useEffect(() => {
     const load = async () => {
@@ -54,8 +57,8 @@ export const InboxPage: React.FC = () => {
   }, [selectedId]);
 
   return (
-    <Box sx={{ p: 3, bgcolor: 'background.default', minHeight: '100%' }}>
-      <Box mb={2}>
+    <Box sx={{ p: { xs: 2, sm: 3 }, bgcolor: 'background.default', minHeight: '100%' }}>
+      <Box mb={{ xs: 1.5, sm: 2 }}>
         <Typography variant="h5" fontWeight={700}>Inbox</Typography>
         <Typography variant="body2" color="text.secondary">
           Draft replies are generated from your sources and require your approval.
@@ -64,11 +67,11 @@ export const InboxPage: React.FC = () => {
 
       <Grid container spacing={2.5}>
         <Grid item xs={12} md={3}>
-          <Paper variant="outlined" sx={{ height: '75vh', display: 'flex', flexDirection: 'column' }}>
+          <Paper variant="outlined" sx={{ height: { xs: 'auto', md: '75vh' }, minHeight: { xs: 240, md: 'auto' }, display: 'flex', flexDirection: 'column' }}>
             <Box px={2} py={1.5} borderBottom="1px solid" borderColor="divider">
               <Typography variant="subtitle2" color="text.secondary">Conversations</Typography>
             </Box>
-            <Box sx={{ flex: 1, overflow: 'auto' }}>
+            <Box sx={{ flex: 1, overflow: 'auto', maxHeight: { xs: 280, md: 'none' } }}>
               {loading ? (
                 <Box p={2} display="flex" justifyContent="center">
                   <CircularProgress size={20} />
@@ -91,8 +94,9 @@ export const InboxPage: React.FC = () => {
                         </ListItemAvatar>
                         <ListItemText
                           primary={c.customer_phone}
+                          primaryTypographyProps={{ noWrap: true }}
                           secondary={c.last_message_at ? new Date(c.last_message_at).toLocaleString() : ''}
-                          secondaryTypographyProps={{ variant: 'caption' }}
+                          secondaryTypographyProps={{ variant: 'caption', noWrap: true }}
                         />
                         <Chip size="small" variant="outlined" label="Open" />
                       </ListItemButton>
@@ -105,7 +109,7 @@ export const InboxPage: React.FC = () => {
         </Grid>
 
         <Grid item xs={12} md={6}>
-          <Paper variant="outlined" sx={{ height: '75vh', display: 'flex', flexDirection: 'column' }}>
+          <Paper variant="outlined" sx={{ height: { xs: 420, md: '75vh' }, display: 'flex', flexDirection: 'column' }}>
             <Box px={2} py={1.5} borderBottom="1px solid" borderColor="divider">
               <Typography variant="subtitle2" color="text.secondary">Thread</Typography>
             </Box>
@@ -127,7 +131,7 @@ export const InboxPage: React.FC = () => {
                         display: 'inline-block',
                         px: 1.5,
                         py: 1,
-                        maxWidth: '65%',
+                        maxWidth: isSmDown ? '85%' : '65%',
                         bgcolor: m.direction === 'inbound' ? 'background.paper' : 'rgba(15,118,110,0.06)',
                         borderColor: 'divider'
                       }}
@@ -142,7 +146,7 @@ export const InboxPage: React.FC = () => {
         </Grid>
 
         <Grid item xs={12} md={3}>
-          <Paper variant="outlined" sx={{ height: '75vh', display: 'flex', flexDirection: 'column' }}>
+          <Paper variant="outlined" sx={{ height: { xs: 'auto', md: '75vh' }, minHeight: { xs: 280, md: 'auto' }, display: 'flex', flexDirection: 'column' }}>
             <Box px={2} py={1.5} borderBottom="1px solid" borderColor="divider">
               <Typography variant="subtitle2" color="text.secondary">Draft Reply</Typography>
             </Box>
@@ -154,10 +158,10 @@ export const InboxPage: React.FC = () => {
                 placeholder="Draft reply appears here..."
                 helperText="Edit before sending or regenerate a new draft."
               />
-              <Stack direction="row" spacing={1} mt={2} justifyContent="flex-end">
-                <Button variant="contained">Approve & Send</Button>
-                <Button variant="outlined">Regenerate</Button>
-                <Button variant="text" color="secondary">Discard</Button>
+              <Stack direction={isSmDown ? 'column' : 'row'} spacing={1} mt={2} justifyContent="flex-end">
+                <Button variant="contained" fullWidth={isSmDown}>Approve & Send</Button>
+                <Button variant="outlined" fullWidth={isSmDown}>Regenerate</Button>
+                <Button variant="text" color="secondary" fullWidth={isSmDown}>Discard</Button>
               </Stack>
               <Box mt="auto" pt={2}>
                 <Chip size="small" label="Confidence: High" color="success" variant="outlined" />
