@@ -55,7 +55,10 @@ export const InboxPage: React.FC = () => {
 
   return (
     <Box p={2}>
-      <Typography variant="h5" fontWeight={600} mb={2}>Inbox</Typography>
+      <Box mb={2}>
+        <Typography variant="h5" fontWeight={700}>Inbox</Typography>
+        <Typography variant="body2" color="text.secondary">Draft replies are generated from your sources and require your approval.</Typography>
+      </Box>
       <Grid container spacing={2}>
         <Grid item xs={12} md={3}>
           <Paper variant="outlined" sx={{ height: '75vh', overflow: 'auto' }}>
@@ -102,7 +105,7 @@ export const InboxPage: React.FC = () => {
               placeholder="Draft reply appears here..."
             />
             <Stack direction="row" spacing={1} mt={2}>
-              <Button variant="contained">Approve & Send</Button>
+              <Button variant="contained">Approve & Send (Manual)</Button>
               <Button variant="outlined">Regenerate</Button>
             </Stack>
             <Box mt={2}>

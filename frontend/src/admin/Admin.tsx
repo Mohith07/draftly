@@ -9,6 +9,7 @@ import { InboxPage } from './pages/InboxPage';
 import { KnowledgeList, KnowledgeEdit, KnowledgeCreate } from './resources/Knowledge';
 import { DraftList, DraftEdit, DraftCreate } from './resources/Drafts';
 import { DraftlyLayout } from './Layout';
+import { draftlyTheme } from './theme';
 
 const httpClient = (url: any, options: any) => {
   if (!options) {
@@ -28,7 +29,7 @@ const dataProvider = simpleRestProvider('/api/v1', httpClient);
 
 export const Admin: FC = () => {
   return (
-    <ReactAdmin dataProvider={dataProvider} authProvider={authProvider} layout={DraftlyLayout}>
+    <ReactAdmin dataProvider={dataProvider} authProvider={authProvider} layout={DraftlyLayout} theme={draftlyTheme}>
       <CustomRoutes>
         <Route path="/inbox" element={<InboxPage />} />
       </CustomRoutes>
