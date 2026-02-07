@@ -9,7 +9,7 @@
 - [x] Trust cues in Draft panel (citations, “Why this draft?”, safety checklist)
 - [x] Conversation list triage (preview, unread badge, time‑since, status)
 - [x] Thread header with customer context (name/phone, tags, SLA)
-- [ ] Draft panel versions/diff + tone selector
+- [x] Draft panel versions/diff + tone selector
 - [ ] Optional: tabbed mobile inbox (Conversations / Thread / Draft)
 
 ## UX Reviewer Actions
