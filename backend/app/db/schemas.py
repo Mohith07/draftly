@@ -1,7 +1,13 @@
 from datetime import datetime
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from pydantic import BaseModel, ConfigDict
+
+
+class ErrorResponse(BaseModel):
+    error: str
+    message: str
+    details: Optional[Any] = None
 
 
 class UserBase(BaseModel):
@@ -102,11 +108,32 @@ class KnowledgeSourceOut(KnowledgeSourceBase):
     model_config = ConfigDict(from_attributes=True)
 
 
+class DraftCitation(BaseModel):
+    source_id: Optional[int] = None
+    snippet: Optional[str] = None
+    url: Optional[str] = None
+    label: Optional[str] = None
+
+
+class DraftSafetyCheck(BaseModel):
+    name: str
+    status: str
+    notes: Optional[str] = None
+
+
+class DraftSafetyMetadata(BaseModel):
+    confidence: Optional[str] = None
+    citations: Optional[List[DraftCitation]] = None
+    checks: Optional[List[DraftSafetyCheck]] = None
+    risk_flags: Optional[List[str]] = None
+
+
 class DraftBase(BaseModel):
     body: str
     status: str = "suggested"
     confidence_level: Optional[str] = None
     source_ids: Optional[List[int]] = None
+    safety_meta: Optional[DraftSafetyMetadata] = None
 
 
 class DraftCreate(DraftBase):
@@ -120,6 +147,7 @@ class DraftUpdate(BaseModel):
     status: Optional[str] = None
     confidence_level: Optional[str] = None
     source_ids: Optional[List[int]] = None
+    safety_meta: Optional[DraftSafetyMetadata] = None
 
 
 class DraftOut(DraftBase):

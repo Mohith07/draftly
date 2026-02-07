@@ -1,6 +1,8 @@
-from fastapi import FastAPI, Depends
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.requests import Request
+from starlette.responses import JSONResponse
 import uvicorn
 
 from app.api.api_v1.routers import (
@@ -20,8 +22,22 @@ from app.core.celery_app import celery_app
 from app import tasks
 
 
+openapi_tags = [
+    {"name": "auth", "description": "Authentication and token management."},
+    {"name": "users", "description": "User profiles and access management."},
+    {"name": "accounts", "description": "WhatsApp business account setup."},
+    {"name": "conversations", "description": "Customer conversations and threads."},
+    {"name": "knowledge", "description": "Knowledge sources and uploads."},
+    {"name": "drafts", "description": "Draft replies and safety metadata."},
+    {"name": "send", "description": "Outbound delivery requests."},
+    {"name": "webhooks", "description": "Inbound provider callbacks."},
+]
+
 app = FastAPI(
-    title=config.PROJECT_NAME, docs_url="/api/docs", openapi_url="/api"
+    title=config.PROJECT_NAME,
+    docs_url="/api/docs",
+    openapi_url="/api/openapi.json",
+    openapi_tags=openapi_tags,
 )
 
 app.add_middleware(
@@ -31,6 +47,33 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+def build_error_response(error: str, message: str, details=None):
+    return {"error": error, "message": message, "details": details}
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    detail = exc.detail
+    if isinstance(detail, str):
+        message = detail
+        details = None
+    else:
+        message = "Request failed"
+        details = detail
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=build_error_response("http_error", message, details),
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=422,
+        content=build_error_response("validation_error", "Validation failed", exc.errors()),
+    )
 
 
 @app.middleware("http")

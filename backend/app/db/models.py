@@ -118,6 +118,7 @@ class Draft(Base):
     status = Column(String, default="suggested", nullable=False)
     confidence_level = Column(String, nullable=True)
     source_ids = Column(JSONB, nullable=True)
+    safety_meta = Column(JSONB, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
