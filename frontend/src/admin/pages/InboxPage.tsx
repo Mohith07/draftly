@@ -1,5 +1,28 @@
-import React, { useEffect, useState } from 'react';
-import { Box, Grid, Paper, Typography, List, ListItem, ListItemAvatar, Avatar, ListItemText, Chip, Button, TextField, Stack, CircularProgress, ListItemButton, useMediaQuery, Alert, Accordion, AccordionSummary, AccordionDetails, Divider } from '@mui/material';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Box,
+  Grid,
+  Paper,
+  Typography,
+  List,
+  ListItem,
+  ListItemAvatar,
+  Avatar,
+  ListItemText,
+  Chip,
+  Button,
+  TextField,
+  Stack,
+  CircularProgress,
+  ListItemButton,
+  useMediaQuery,
+  Alert,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+  Divider,
+  Badge,
+} from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
@@ -8,6 +31,14 @@ import LinkIcon from '@mui/icons-material/Link';
 type Conversation = {
   id: number;
   customer_phone: string;
+  customer_name?: string;
+  customer_email?: string;
+  customer_company?: string;
+  channel?: string;
+  locale?: string;
+  status?: string;
+  unread_count?: number;
+  preview?: string;
   last_message_at?: string;
 };
 
@@ -26,6 +57,18 @@ const fetchJson = async (url: string) => {
   return res.json();
 };
 
+const formatRelativeTime = (dateStr?: string) => {
+  if (!dateStr) return '';
+  const diffMs = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'now';
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  return `${days}d`;
+};
+
 export const InboxPage: React.FC = () => {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -33,6 +76,11 @@ export const InboxPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const theme = useTheme();
   const isSmDown = useMediaQuery(theme.breakpoints.down('sm'));
+
+  const selectedConversation = useMemo(
+    () => conversations.find((c) => c.id === selectedId) || null,
+    [conversations, selectedId]
+  );
 
   useEffect(() => {
     const load = async () => {
@@ -93,15 +141,20 @@ export const InboxPage: React.FC = () => {
                         sx={{ borderRadius: 2, mb: 0.5 }}
                       >
                         <ListItemAvatar>
-                          <Avatar>{c.customer_phone?.[0] || '?'}</Avatar>
+                          <Badge color="primary" variant="dot" invisible={!c.unread_count}>
+                            <Avatar>{(c.customer_name || c.customer_phone)?.[0] || '?'}</Avatar>
+                          </Badge>
                         </ListItemAvatar>
                         <ListItemText
-                          primary={c.customer_phone}
+                          primary={c.customer_name || c.customer_phone}
                           primaryTypographyProps={{ noWrap: true }}
-                          secondary={c.last_message_at ? new Date(c.last_message_at).toLocaleString() : ''}
+                          secondary={c.preview || (c.last_message_at ? new Date(c.last_message_at).toLocaleString() : '')}
                           secondaryTypographyProps={{ variant: 'caption', noWrap: true }}
                         />
-                        <Chip size="small" variant="outlined" label="Open" />
+                        <Stack alignItems="flex-end" spacing={0.5}>
+                          <Typography variant="caption" color="text.secondary">{formatRelativeTime(c.last_message_at)}</Typography>
+                          <Chip size="small" variant="outlined" label={c.status || 'Open'} />
+                        </Stack>
                       </ListItemButton>
                     </ListItem>
                   ))}
@@ -114,7 +167,34 @@ export const InboxPage: React.FC = () => {
         <Grid item xs={12} md={6}>
           <Paper variant="outlined" sx={{ height: { xs: 420, md: '75vh' }, display: 'flex', flexDirection: 'column' }}>
             <Box px={2} py={1.5} borderBottom="1px solid" borderColor="divider">
-              <Typography variant="subtitle2" color="text.secondary">Thread</Typography>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }} justifyContent="space-between">
+                <Box>
+                  <Typography variant="subtitle2" color="text.secondary">Thread</Typography>
+                  <Typography variant="body1" fontWeight={600}>
+                    {selectedConversation?.customer_name || selectedConversation?.customer_phone || 'Select a conversation'}
+                  </Typography>
+                  {selectedConversation?.customer_email && (
+                    <Typography variant="caption" color="text.secondary">{selectedConversation.customer_email}</Typography>
+                  )}
+                </Box>
+                <Stack direction="row" spacing={1} flexWrap="wrap">
+                  {selectedConversation?.unread_count ? (
+                    <Chip size="small" label={`${selectedConversation.unread_count} unread`} variant="outlined" />
+                  ) : null}
+                  {selectedConversation?.customer_company && (
+                    <Chip size="small" label={selectedConversation.customer_company} variant="outlined" />
+                  )}
+                  {selectedConversation?.channel && (
+                    <Chip size="small" label={selectedConversation.channel} variant="outlined" />
+                  )}
+                  {selectedConversation?.locale && (
+                    <Chip size="small" label={selectedConversation.locale} variant="outlined" />
+                  )}
+                  {selectedConversation?.status && (
+                    <Chip size="small" label={selectedConversation.status} color="secondary" variant="outlined" />
+                  )}
+                </Stack>
+              </Stack>
             </Box>
             <Box sx={{ flex: 1, overflow: 'auto', p: 2 }}>
               {!selectedId ? (
