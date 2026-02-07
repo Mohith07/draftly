@@ -18,9 +18,9 @@
 - [x] Local trust banner inside Draft panel
 
 ## Frontend (General)
-- [ ] Loading skeletons + robust empty states across Knowledge/Drafts
-- [ ] Toast/error handling for API failures
-- [ ] Sidebar styling to feel product‑grade (less admin)
+- [x] Loading skeletons + robust empty states across Knowledge/Drafts
+- [x] Toast/error handling for API failures
+- [x] Sidebar styling to feel product‑grade (less admin)
 
 ## Backend / API
 - [x] Consistent error responses (standard schema)
