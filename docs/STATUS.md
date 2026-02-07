@@ -22,13 +22,13 @@
 - [ ] Sidebar styling to feel product‑grade (less admin)
 
 ## Backend / API
-- [ ] Consistent error responses (standard schema)
-- [ ] OpenAPI cleanup (tags, descriptions)
-- [ ] Webhook idempotency + signature verification stubs
-- [ ] Draft safety metadata support (citations/confidence structure)
-- [ ] Celery retry policy config
+- [x] Consistent error responses (standard schema)
+- [x] OpenAPI cleanup (tags, descriptions)
+- [x] Webhook idempotency + signature verification stubs
+- [x] Draft safety metadata support (citations/confidence structure)
+- [x] Celery retry policy config
 
 ## Production Readiness (Assistant side)
-- [ ] Analytics event stubs (draft generated/approved/sent)
-- [ ] API rate‑limit placeholders
-- [ ] Docs: setup + runbook
+- [x] Analytics event stubs (draft generated/approved/sent)
+- [x] API rate‑limit placeholders
+- [x] Docs: setup + runbook
