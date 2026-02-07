@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Grid, Paper, Typography, List, ListItem, ListItemAvatar, Avatar, ListItemText, Chip, Button, TextField, Stack, CircularProgress, ListItemButton, useMediaQuery } from '@mui/material';
+import { Box, Grid, Paper, Typography, List, ListItem, ListItemAvatar, Avatar, ListItemText, Chip, Button, TextField, Stack, CircularProgress, ListItemButton, useMediaQuery, Alert, Accordion, AccordionSummary, AccordionDetails, Divider } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import LinkIcon from '@mui/icons-material/Link';
 
 type Conversation = {
   id: number;
@@ -150,20 +153,66 @@ export const InboxPage: React.FC = () => {
             <Box px={2} py={1.5} borderBottom="1px solid" borderColor="divider">
               <Typography variant="subtitle2" color="text.secondary">Draft Reply</Typography>
             </Box>
-            <Box sx={{ p: 2, flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <Box sx={{ p: 2, flex: 1, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Alert severity="info" variant="outlined">
+                Local trust: Draft created from your connected sources. Nothing was sent yet.
+              </Alert>
+
+              <Box>
+                <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                  Citations
+                </Typography>
+                <Stack direction="row" spacing={1} mt={0.75} flexWrap="wrap">
+                  <Chip icon={<LinkIcon />} size="small" label="Order #4831" variant="outlined" />
+                  <Chip icon={<LinkIcon />} size="small" label="Policy: Shipping" variant="outlined" />
+                  <Chip icon={<LinkIcon />} size="small" label="Last reply 2d ago" variant="outlined" />
+                </Stack>
+              </Box>
+
+              <Accordion disableGutters elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                  <Typography variant="subtitle2">Why this draft</Typography>
+                </AccordionSummary>
+                <AccordionDetails>
+                  <Stack spacing={1}>
+                    <Typography variant="body2" color="text.secondary">• Mirrors your last resolved response for delivery delays.</Typography>
+                    <Typography variant="body2" color="text.secondary">• Uses tone: friendly, concise, and proactive.</Typography>
+                    <Typography variant="body2" color="text.secondary">• Pulls latest tracking status from Order #4831.</Typography>
+                  </Stack>
+                </AccordionDetails>
+              </Accordion>
+
               <TextField
                 multiline
-                minRows={8}
+                minRows={7}
                 fullWidth
                 placeholder="Draft reply appears here..."
-                helperText="Edit before sending or regenerate a new draft."
+                helperText="Review, edit, and approve before sending."
               />
-              <Stack direction={isSmDown ? 'column' : 'row'} spacing={1} mt={2} justifyContent={isSmDown ? 'stretch' : 'flex-end'} alignItems={isSmDown ? 'stretch' : 'center'}>
+
+              <Box>
+                <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                  Safety checklist
+                </Typography>
+                <Stack spacing={0.5} mt={0.75}>
+                  {['No sensitive data shared', 'Promises match policy', 'Clear next step for customer'].map((item) => (
+                    <Stack key={item} direction="row" spacing={0.75} alignItems="center">
+                      <CheckCircleIcon fontSize="small" color="success" />
+                      <Typography variant="body2" color="text.secondary">{item}</Typography>
+                    </Stack>
+                  ))}
+                </Stack>
+              </Box>
+
+              <Divider />
+
+              <Stack direction={isSmDown ? 'column' : 'row'} spacing={1} justifyContent={isSmDown ? 'stretch' : 'flex-end'} alignItems={isSmDown ? 'stretch' : 'center'}>
                 <Button variant="contained" fullWidth={isSmDown} sx={{ minWidth: isSmDown ? '100%' : 0 }}>Approve & Send</Button>
                 <Button variant="outlined" fullWidth={isSmDown} sx={{ minWidth: isSmDown ? '100%' : 0 }}>Regenerate</Button>
                 <Button variant="text" color="secondary" fullWidth={isSmDown} sx={{ minWidth: isSmDown ? '100%' : 0 }}>Discard</Button>
               </Stack>
-              <Box mt="auto" pt={2}>
+
+              <Box mt="auto" pt={0.5}>
                 <Chip size="small" label="Confidence: High" color="success" variant="outlined" />
               </Box>
             </Box>
