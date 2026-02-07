@@ -10,7 +10,7 @@
 - [x] Conversation list triage (preview, unread badge, time‑since, status)
 - [x] Thread header with customer context (name/phone, tags, SLA)
 - [x] Draft panel versions/diff + tone selector
-- [ ] Optional: tabbed mobile inbox (Conversations / Thread / Draft)
+- [x] Optional: tabbed mobile inbox (Conversations / Thread / Draft)
 
 ## UX Reviewer Actions
 - [x] Make approval feel like a “cockpit”
