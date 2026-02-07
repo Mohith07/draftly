@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Grid, Paper, Typography, List, ListItem, ListItemAvatar, Avatar, ListItemText, Chip, Divider, Button, TextField, Stack, CircularProgress } from '@mui/material';
+import { Box, Grid, Paper, Typography, List, ListItem, ListItemAvatar, Avatar, ListItemText, Chip, Button, TextField, Stack, CircularProgress, ListItemButton } from '@mui/material';
 
 type Conversation = {
   id: number;
@@ -54,62 +54,114 @@ export const InboxPage: React.FC = () => {
   }, [selectedId]);
 
   return (
-    <Box p={2}>
+    <Box sx={{ p: 3, bgcolor: 'background.default', minHeight: '100%' }}>
       <Box mb={2}>
         <Typography variant="h5" fontWeight={700}>Inbox</Typography>
-        <Typography variant="body2" color="text.secondary">Draft replies are generated from your sources and require your approval.</Typography>
+        <Typography variant="body2" color="text.secondary">
+          Draft replies are generated from your sources and require your approval.
+        </Typography>
       </Box>
-      <Grid container spacing={2}>
+
+      <Grid container spacing={2.5}>
         <Grid item xs={12} md={3}>
-          <Paper variant="outlined" sx={{ height: '75vh', overflow: 'auto' }}>
-            <Box p={1}>
+          <Paper variant="outlined" sx={{ height: '75vh', display: 'flex', flexDirection: 'column' }}>
+            <Box px={2} py={1.5} borderBottom="1px solid" borderColor="divider">
               <Typography variant="subtitle2" color="text.secondary">Conversations</Typography>
             </Box>
-            {loading ? (
-              <Box p={2} display="flex" justifyContent="center"><CircularProgress size={20} /></Box>
-            ) : (
-              <List>
-                {conversations.map((c) => (
-                  <ListItem key={c.id} button selected={c.id === selectedId} onClick={() => setSelectedId(c.id)}>
-                    <ListItemAvatar><Avatar>{c.customer_phone?.[0] || '?'}</Avatar></ListItemAvatar>
-                    <ListItemText primary={c.customer_phone} secondary={c.last_message_at ? new Date(c.last_message_at).toLocaleString() : ''} />
-                    <Stack alignItems="flex-end" spacing={0.5}>
-                      <Chip size="small" label="Open" />
-                    </Stack>
-                  </ListItem>
-                ))}
-              </List>
-            )}
+            <Box sx={{ flex: 1, overflow: 'auto' }}>
+              {loading ? (
+                <Box p={2} display="flex" justifyContent="center">
+                  <CircularProgress size={20} />
+                </Box>
+              ) : conversations.length === 0 ? (
+                <Box p={3} textAlign="center">
+                  <Typography variant="body2" color="text.secondary">No conversations yet.</Typography>
+                </Box>
+              ) : (
+                <List sx={{ p: 1 }}>
+                  {conversations.map((c) => (
+                    <ListItem disablePadding key={c.id}>
+                      <ListItemButton
+                        selected={c.id === selectedId}
+                        onClick={() => setSelectedId(c.id)}
+                        sx={{ borderRadius: 2, mb: 0.5 }}
+                      >
+                        <ListItemAvatar>
+                          <Avatar>{c.customer_phone?.[0] || '?'}</Avatar>
+                        </ListItemAvatar>
+                        <ListItemText
+                          primary={c.customer_phone}
+                          secondary={c.last_message_at ? new Date(c.last_message_at).toLocaleString() : ''}
+                          secondaryTypographyProps={{ variant: 'caption' }}
+                        />
+                        <Chip size="small" variant="outlined" label="Open" />
+                      </ListItemButton>
+                    </ListItem>
+                  ))}
+                </List>
+              )}
+            </Box>
           </Paper>
         </Grid>
+
         <Grid item xs={12} md={6}>
-          <Paper variant="outlined" sx={{ height: '75vh', overflow: 'auto', p: 2 }}>
-            <Typography variant="subtitle2" color="text.secondary" mb={1}>Thread</Typography>
-            {messages.map((m) => (
-              <Box key={m.id} mb={1} textAlign={m.direction === 'inbound' ? 'left' : 'right'}>
-                <Paper sx={{ display: 'inline-block', p: 1.5, maxWidth: '70%' }}>
-                  <Typography variant="body2">{m.body_text}</Typography>
-                </Paper>
-              </Box>
-            ))}
+          <Paper variant="outlined" sx={{ height: '75vh', display: 'flex', flexDirection: 'column' }}>
+            <Box px={2} py={1.5} borderBottom="1px solid" borderColor="divider">
+              <Typography variant="subtitle2" color="text.secondary">Thread</Typography>
+            </Box>
+            <Box sx={{ flex: 1, overflow: 'auto', p: 2 }}>
+              {!selectedId ? (
+                <Box textAlign="center" mt={6}>
+                  <Typography variant="body2" color="text.secondary">Select a conversation to view messages.</Typography>
+                </Box>
+              ) : messages.length === 0 ? (
+                <Box textAlign="center" mt={6}>
+                  <Typography variant="body2" color="text.secondary">No messages yet.</Typography>
+                </Box>
+              ) : (
+                messages.map((m) => (
+                  <Box key={m.id} mb={1.25} textAlign={m.direction === 'inbound' ? 'left' : 'right'}>
+                    <Paper
+                      variant="outlined"
+                      sx={{
+                        display: 'inline-block',
+                        px: 1.5,
+                        py: 1,
+                        maxWidth: '65%',
+                        bgcolor: m.direction === 'inbound' ? 'background.paper' : 'rgba(15,118,110,0.06)',
+                        borderColor: 'divider'
+                      }}
+                    >
+                      <Typography variant="body2">{m.body_text}</Typography>
+                    </Paper>
+                  </Box>
+                ))
+              )}
+            </Box>
           </Paper>
         </Grid>
+
         <Grid item xs={12} md={3}>
-          <Paper variant="outlined" sx={{ height: '75vh', p: 2 }}>
-            <Typography variant="subtitle2" color="text.secondary">Draft Reply</Typography>
-            <Divider sx={{ my: 1 }} />
-            <TextField
-              multiline
-              minRows={8}
-              fullWidth
-              placeholder="Draft reply appears here..."
-            />
-            <Stack direction="row" spacing={1} mt={2}>
-              <Button variant="contained">Approve & Send (Manual)</Button>
-              <Button variant="outlined">Regenerate</Button>
-            </Stack>
-            <Box mt={2}>
-              <Chip size="small" label="Confidence: High" color="success" />
+          <Paper variant="outlined" sx={{ height: '75vh', display: 'flex', flexDirection: 'column' }}>
+            <Box px={2} py={1.5} borderBottom="1px solid" borderColor="divider">
+              <Typography variant="subtitle2" color="text.secondary">Draft Reply</Typography>
+            </Box>
+            <Box sx={{ p: 2, flex: 1, display: 'flex', flexDirection: 'column' }}>
+              <TextField
+                multiline
+                minRows={8}
+                fullWidth
+                placeholder="Draft reply appears here..."
+                helperText="Edit before sending or regenerate a new draft."
+              />
+              <Stack direction="row" spacing={1} mt={2} justifyContent="flex-end">
+                <Button variant="contained">Approve & Send</Button>
+                <Button variant="outlined">Regenerate</Button>
+                <Button variant="text" color="secondary">Discard</Button>
+              </Stack>
+              <Box mt="auto" pt={2}>
+                <Chip size="small" label="Confidence: High" color="success" variant="outlined" />
+              </Box>
             </Box>
           </Paper>
         </Grid>
