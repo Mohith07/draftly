@@ -1,5 +1,5 @@
 import React, { FC, useEffect } from 'react';
-import { Routes as RouterRoutes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { Routes as RouterRoutes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import { Login, SignUp, LandingPage } from './views';
 import { Admin } from './admin';
@@ -16,8 +16,18 @@ const Logout: FC = () => {
   return null;
 };
 
+const AdminLoginRedirect: FC = () => {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const rawNext = params.get('next');
+  const next = rawNext && rawNext.startsWith('/') && rawNext !== '/admin/login' ? rawNext : '/admin';
+  const target = `/login?next=${encodeURIComponent(next)}`;
+  return <Navigate to={target} replace />;
+};
+
 export const Routes: FC = () => (
   <RouterRoutes>
+    <Route path="/admin/login" element={<AdminLoginRedirect />} />
     <Route path="/admin/*" element={<Admin />} />
     <Route path="/" element={<LandingPage />} />
     <Route path="/login" element={<Login />} />

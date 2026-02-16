@@ -4,11 +4,17 @@ import { Sidebar } from 'react-admin';
 export const DraftlySidebar = (props: any) => (
   <Sidebar
     {...props}
+    size={260}
+    closedSize={72}
     sx={{
-      '& .MuiDrawer-paper': {
-        width: 240,
-        borderRight: '1px solid #E5E7EB',
-        background: '#FFFFFF',
+      '& .MuiPaper-root': {
+        backgroundColor: 'background.paper',
+        borderRight: '1px solid',
+        borderColor: 'divider',
+      },
+      '& .RaSidebar-fixed': {
+        display: 'flex',
+        flexDirection: 'column',
       },
     }}
   />

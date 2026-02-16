@@ -1,0 +1,48 @@
+# Draftly Inbox
+
+The shared inbox for managing all WhatsApp conversations in one place.
+Supports multiple agents working simultaneously.
+Includes read receipts, message status tracking, and conversation assignment.
+Available on all plans.
+
+# Draftly RAG Drafts
+
+AI-powered draft suggestions based on your uploaded knowledge base.
+Automatically generates reply drafts when a customer message arrives.
+Uses semantic search to find the most relevant information.
+Price: Included in Pro Plan and above.
+
+# Draftly Knowledge Base
+
+Upload PDFs, DOCX, XLSX, CSV, and TXT files as your knowledge source.
+Supports automatic chunking for FAQ, pricing, product catalog, policy, and troubleshooting document types.
+Maximum file size: 10 MB per document.
+Free storage: 1 GB included, additional storage at ₹99/month per 10GB.
+
+# Draftly Multi-Number Support
+
+Connect multiple WhatsApp Business numbers to a single Draftly account.
+Each number gets its own conversation queue.
+Basic Plan: 1 number, Pro Plan: up to 3 numbers, Business Plan: up to 10 numbers.
+Additional numbers available at ₹299/month each.
+
+# Draftly API
+
+Full REST API for building custom integrations.
+Supports conversation management, message sending, knowledge base operations, and webhook configuration.
+Rate limit: 100 requests/minute on Pro, 500 requests/minute on Business.
+Price: ₹999/month standalone or included free with Business and Enterprise plans.
+
+# Draftly SMS Fallback
+
+Automatically sends an SMS when WhatsApp delivery fails after 3 retries.
+Requires a linked SMS provider (Twilio or MSG91 supported).
+Price: ₹149/month add-on for any plan.
+SMS charges billed separately by your SMS provider.
+
+# Draftly Analytics Dashboard
+
+Track conversation volume, response times, agent performance, and customer satisfaction.
+Includes daily and weekly email reports.
+Available on Pro Plan and above.
+Custom report builder available on Business and Enterprise plans.

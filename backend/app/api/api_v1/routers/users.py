@@ -25,8 +25,8 @@ async def users_list(
     db=Depends(get_db),
     current_user=Depends(get_current_active_user),
 ):
-    users = get_users(db)
-    response.headers["Content-Range"] = f"0-9/{len(users)}"
+    users = get_users(db, tenant_id=current_user.tenant_id)
+    response.headers["Content-Range"] = f"0-{max(len(users)-1,0)}/{len(users)}"
     return users
 
 
@@ -46,7 +46,7 @@ async def user_details(
     db=Depends(get_db),
     current_user=Depends(get_current_active_user),
 ):
-    user = get_user(db, user_id)
+    user = get_user(db, user_id, tenant_id=current_user.tenant_id)
     return user
 
 
@@ -57,7 +57,7 @@ async def user_create(
     db=Depends(get_db),
     current_user=Depends(get_current_active_user),
 ):
-    return create_user(db, user)
+    return create_user(db, user, tenant_id=current_user.tenant_id)
 
 
 @r.put(
@@ -70,7 +70,7 @@ async def user_edit(
     db=Depends(get_db),
     current_user=Depends(get_current_active_user),
 ):
-    return edit_user(db, user_id, user)
+    return edit_user(db, user_id, user, tenant_id=current_user.tenant_id)
 
 
 @r.delete(
@@ -82,4 +82,4 @@ async def user_delete(
     db=Depends(get_db),
     current_user=Depends(get_current_active_user),
 ):
-    return delete_user(db, user_id)
+    return delete_user(db, user_id, tenant_id=current_user.tenant_id)

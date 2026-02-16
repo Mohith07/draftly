@@ -1,0 +1,11 @@
+Item,Price,Description
+Basic Plan,₹999/month,Up to 1 WhatsApp number, 500 conversations/month, email support
+Pro Plan,₹2499/month,Up to 3 WhatsApp numbers, 2000 conversations/month, priority support, RAG drafts
+Business Plan,₹5999/month,Up to 10 WhatsApp numbers, unlimited conversations, dedicated support, custom integrations
+Enterprise Plan,Custom pricing,Unlimited numbers, SLA guarantee, onboarding support, custom features
+Setup Fee,₹499 one-time,Account setup and onboarding for all plans
+Extra Conversations Pack,₹199 for 500,Add-on pack for any plan when monthly limit is reached
+Additional WhatsApp Number,₹299/month,Add an extra number to any existing plan
+Knowledge Base Storage,₹99/month per 10GB,Additional storage for uploaded documents beyond the free 1GB
+API Access,₹999/month,Full REST API access for custom integrations, included in Business and Enterprise
+SMS Fallback Add-on,₹149/month,Automatically send SMS when WhatsApp delivery fails

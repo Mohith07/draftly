@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, Response
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.db import models, schemas
@@ -15,7 +17,12 @@ async def create_draft(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_active_user),
 ):
-    db_draft = models.Draft(**draft.model_dump())
+    payload = draft.model_dump(exclude={"user_id", "tenant_id"})
+    db_draft = models.Draft(
+        **payload,
+        user_id=current_user.id,
+        tenant_id=current_user.tenant_id,
+    )
     db.add(db_draft)
     db.commit()
     db.refresh(db_draft)
@@ -24,16 +31,18 @@ async def create_draft(
 
 @r.get("/drafts", response_model=list[schemas.DraftOut])
 async def list_drafts(
-    response,
+    response: Response,
+    conversation_id: Optional[int] = Query(None),
     db: Session = Depends(get_db),
     current_user=Depends(get_current_active_user),
 ):
-    drafts = (
-        db.query(models.Draft)
-        .filter(models.Draft.user_id == current_user.id)
-        .order_by(models.Draft.created_at.desc())
-        .all()
+    query = db.query(models.Draft).filter(
+        models.Draft.user_id == current_user.id,
+        models.Draft.tenant_id == current_user.tenant_id,
     )
+    if conversation_id is not None:
+        query = query.filter(models.Draft.conversation_id == conversation_id)
+    drafts = query.order_by(models.Draft.created_at.desc()).all()
     response.headers["Content-Range"] = f"0-{max(len(drafts)-1,0)}/{len(drafts)}"
     return drafts
 
@@ -46,7 +55,11 @@ async def get_draft(
 ):
     return (
         db.query(models.Draft)
-        .filter(models.Draft.id == draft_id)
+        .filter(
+            models.Draft.id == draft_id,
+            models.Draft.user_id == current_user.id,
+            models.Draft.tenant_id == current_user.tenant_id,
+        )
         .first()
     )
 
@@ -60,7 +73,11 @@ async def update_draft(
 ):
     db_draft = (
         db.query(models.Draft)
-        .filter(models.Draft.id == draft_id)
+        .filter(
+            models.Draft.id == draft_id,
+            models.Draft.user_id == current_user.id,
+            models.Draft.tenant_id == current_user.tenant_id,
+        )
         .first()
     )
     update_data = draft.model_dump(exclude_unset=True)
@@ -80,7 +97,11 @@ async def delete_draft(
 ):
     db_draft = (
         db.query(models.Draft)
-        .filter(models.Draft.id == draft_id)
+        .filter(
+            models.Draft.id == draft_id,
+            models.Draft.user_id == current_user.id,
+            models.Draft.tenant_id == current_user.tenant_id,
+        )
         .first()
     )
     if db_draft:

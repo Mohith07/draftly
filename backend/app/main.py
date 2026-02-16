@@ -1,3 +1,5 @@
+import os
+import logging
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,6 +23,8 @@ from app.core.auth import get_current_active_user
 from app.core.celery_app import celery_app
 from app import tasks
 
+logger = logging.getLogger(__name__)
+
 
 openapi_tags = [
     {"name": "auth", "description": "Authentication and token management."},
@@ -40,12 +44,26 @@ app = FastAPI(
     openapi_tags=openapi_tags,
 )
 
+def get_cors_origins():
+    env_origins = os.getenv("CORS_ORIGINS", "")
+    origins = [origin.strip() for origin in env_origins.split(",") if origin.strip()]
+    if origins:
+        return origins
+    return [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+    ]
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=get_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Range", "X-Total-Count"],
 )
 
 
@@ -62,6 +80,17 @@ async def http_exception_handler(request: Request, exc: HTTPException):
     else:
         message = "Request failed"
         details = detail
+
+    if exc.status_code >= 500:
+        logger.error(
+            "HTTP %s at %s %s: %s",
+            exc.status_code,
+            request.method,
+            request.url.path,
+            message,
+            exc_info=(type(exc), exc, exc.__traceback__),
+        )
+
     return JSONResponse(
         status_code=exc.status_code,
         content=build_error_response("http_error", message, details),

@@ -4,7 +4,9 @@ from app.core import config
 
 celery_app = Celery("worker", broker=config.REDIS_URL)
 
-celery_app.conf.task_routes = {"app.tasks.*": "main-queue"}
+celery_app.autodiscover_tasks(["app.tasks"])
+
+
 celery_app.conf.update(
     task_default_retry_delay=5,
     task_retry_backoff=True,

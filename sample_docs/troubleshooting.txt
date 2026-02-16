@@ -1,0 +1,20 @@
+## WhatsApp connection keeps disconnecting
+Check that your WhatsApp Business API token has not expired. Go to Meta Business Suite and regenerate the token if needed. Then update it in Draftly under Settings > Connect WhatsApp. If the issue persists, verify your webhook URL is correctly configured and your server is reachable from Meta's IP ranges.
+
+## Messages are not being delivered
+First check the message status in the conversation view — look for the error icon. Common causes: the customer's number is invalid, the customer has blocked your business number, or the 24-hour messaging window has expired. For messages outside the 24-hour window, you must use an approved message template.
+
+## Draft generation is slow or not working
+Verify your knowledge base has at least one document with status "Completed". Check the Knowledge Base page for any documents stuck in "Processing" state. If documents are stuck, try re-uploading them. Also ensure your plan includes RAG drafts (Pro Plan or above).
+
+## I'm not receiving webhook notifications
+Go to Settings > Webhooks and verify your endpoint URL responds with a 200 status code. Test it using the "Send Test" button. Common issues: SSL certificate errors, firewall blocking Meta's IP addresses, or the endpoint timing out (must respond within 5 seconds).
+
+## File upload fails with "unsupported format" error
+Draftly accepts PDF, DOCX, XLSX, CSV, and TXT files only. Make sure the file extension matches the actual content. Renamed files (e.g., a .doc file renamed to .docx) will fail validation. Maximum file size is 10 MB.
+
+## Agent cannot see conversations assigned to them
+Check that the agent's role has the correct permissions under Settings > Team Management. Agents can only see conversations assigned to them or to "Unassigned". Admins can see all conversations. Try having the agent log out and back in to refresh permissions.
+
+## SMS Fallback is not triggering
+Verify the SMS Fallback add-on is active in your billing settings. Check that your Twilio or MSG91 credentials are correctly configured under Settings > SMS Provider. SMS fallback only triggers after 3 failed WhatsApp delivery attempts, which can take up to 15 minutes.

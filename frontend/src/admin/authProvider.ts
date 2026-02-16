@@ -15,11 +15,19 @@ const authProvider = {
       body: formData,
     });
     return fetch(request)
-      .then((response) => {
-        if (response.status < 200 || response.status >= 300) {
-          throw new Error(response.statusText);
+      .then(async (response) => {
+        let data: any = null;
+        try {
+          data = await response.json();
+        } catch {
+          data = null;
         }
-        return response.json();
+        if (!response.ok) {
+          const message =
+            data?.message || data?.detail || data?.error || response.statusText || 'Login failed';
+          throw new Error(message);
+        }
+        return data;
       })
       .then(({ access_token }) => {
         const decodedToken: any = decodeJwt(access_token);

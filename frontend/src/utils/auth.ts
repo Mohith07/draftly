@@ -1,9 +1,32 @@
 import decodeJwt from 'jwt-decode';
 
+const getErrorMessage = (data: any, fallback: string) => {
+  if (!data) {
+    return fallback;
+  }
+  if (typeof data === 'string') {
+    return data;
+  }
+  if (data.message) {
+    return data.message;
+  }
+  if (data.detail) {
+    return data.detail;
+  }
+  if (data.error) {
+    return data.error;
+  }
+  return fallback;
+};
+
 export const isAuthenticated = () => {
+  const token = localStorage.getItem('token');
+  if (!token) {
+    return false;
+  }
   const permissions = localStorage.getItem('permissions');
   if (!permissions) {
-    return false;
+    return true;
   }
   return permissions === 'user' || permissions === 'admin' ? true : false;
 };
@@ -33,23 +56,22 @@ export const login = async (email: string, password: string) => {
 
   const response = await fetch(request);
 
-  if (response.status === 500) {
-    throw new Error('Internal server error');
+  let data: any = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
   }
 
-  const data = await response.json();
-
-  if (response.status > 400 && response.status < 500) {
-    if (data.detail) {
-      throw data.detail;
-    }
-    throw data;
+  if (!response.ok) {
+    const message = getErrorMessage(data, response.statusText || 'Login failed');
+    throw new Error(message);
   }
 
   if ('access_token' in data) {
     const decodedToken: any = decodeJwt(data['access_token']);
     localStorage.setItem('token', data['access_token']);
-    localStorage.setItem('permissions', decodedToken.permissions);
+    localStorage.setItem('permissions', decodedToken.permissions || 'user');
   }
 
   return data;
@@ -91,22 +113,22 @@ export const signUp = async (
 
   const response = await fetch(request);
 
-  if (response.status === 500) {
-    throw new Error('Internal server error');
+  let data: any = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
   }
 
-  const data = await response.json();
-  if (response.status > 400 && response.status < 500) {
-    if (data.detail) {
-      throw data.detail;
-    }
-    throw data;
+  if (!response.ok) {
+    const message = getErrorMessage(data, response.statusText || 'Signup failed');
+    throw new Error(message);
   }
 
   if ('access_token' in data) {
     const decodedToken: any = decodeJwt(data['access_token']);
     localStorage.setItem('token', data['access_token']);
-    localStorage.setItem('permissions', decodedToken.permissions);
+    localStorage.setItem('permissions', decodedToken.permissions || 'user');
   }
 
   return data;
@@ -116,3 +138,5 @@ export const logout = () => {
   localStorage.removeItem('token');
   localStorage.removeItem('permissions');
 };
+
+export const getToken = (): string | null => localStorage.getItem('token');

@@ -1,0 +1,30 @@
+# Draftly Refund Policy
+
+Last updated: January 2026
+
+## Eligibility
+
+All paid plans are eligible for a full refund within 14 days of purchase. After 14 days, refunds are prorated based on remaining days in the billing cycle. Enterprise plans with custom contracts follow the terms specified in the signed agreement and are not covered by this general policy.
+
+## How to Request a Refund
+
+To request a refund, email billing@draftly.io with your account ID and reason for cancellation. Refunds are processed within 5-7 business days to the original payment method. You will receive a confirmation email once the refund is initiated.
+
+## Non-Refundable Items
+
+The following are non-refundable:
+- One-time setup fee (₹499)
+- Extra Conversations Packs that have already been partially or fully consumed
+- Add-on purchases (SMS Fallback, API Access) once activated for the current billing cycle
+
+## Cancellation
+
+You can cancel your subscription at any time from the Settings page. Your account remains active until the end of the current billing period. After cancellation, all data is retained for 30 days before permanent deletion. You can reactivate your account within this 30-day window without losing data.
+
+## Downgrade Policy
+
+You can downgrade to a lower plan at any time. The new pricing takes effect at the start of the next billing cycle. No partial refund is issued for the remaining days on the higher plan. Any features exclusive to the higher plan become unavailable immediately upon downgrade.
+
+## Disputes
+
+If you believe a charge was made in error, contact billing@draftly.io within 60 days. We will investigate and respond within 3 business days. If we determine the charge was incorrect, a full refund will be issued regardless of the 14-day policy.

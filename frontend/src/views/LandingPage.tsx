@@ -50,8 +50,8 @@ export function LandingPage() {
             <Button color="inherit">Pricing</Button>
           </Stack>
           <Box sx={{ ml: 'auto', display: 'flex', gap: 1 }}>
-            <Button variant="text" color="inherit" onClick={() => navigate('/login')}>Sign in</Button>
-            <Button variant="contained" onClick={() => navigate('/signup')}>
+            <Button variant="text" color="inherit" href="/login">Sign in</Button>
+            <Button variant="contained" href="/signup">
               Connect WhatsApp
             </Button>
           </Box>
@@ -84,10 +84,10 @@ export function LandingPage() {
                   triage, reusable responses, and SLA-ready visibility.
                 </Typography>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                  <Button variant="contained" size="large" onClick={() => navigate('/signup')}>
+                  <Button variant="contained" size="large" href="/signup">
                     Connect WhatsApp
                   </Button>
-                  <Button variant="outlined" size="large" onClick={() => navigate('/login')}>
+                  <Button variant="outlined" size="large" href="/login">
                     See a demo
                   </Button>
                 </Stack>
@@ -276,8 +276,8 @@ export function LandingPage() {
               Draftly takes under two minutes to set up. Connect your number, invite teammates, and start replying smarter today.
             </Typography>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="center" sx={{ mt: 3 }}>
-              <Button variant="contained" size="large" onClick={() => navigate('/signup')}>Connect WhatsApp</Button>
-              <Button variant="outlined" size="large" onClick={() => navigate('/login')}>Talk to us</Button>
+              <Button variant="contained" size="large" href="/signup">Connect WhatsApp</Button>
+              <Button variant="outlined" size="large" href="/login">Talk to us</Button>
             </Stack>
           </CardContent>
         </Card>

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db import models, schemas
@@ -14,7 +14,31 @@ async def create_send_request(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_active_user),
 ):
-    db_request = models.SendRequest(**send_request.model_dump())
+    account = (
+        db.query(models.WhatsAppAccount)
+        .filter(
+            models.WhatsAppAccount.id == send_request.account_id,
+            models.WhatsAppAccount.tenant_id == current_user.tenant_id,
+        )
+        .first()
+    )
+    if not account:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
+    draft = (
+        db.query(models.Draft)
+        .filter(
+            models.Draft.id == send_request.draft_id,
+            models.Draft.tenant_id == current_user.tenant_id,
+        )
+        .first()
+    )
+    if not draft:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Draft not found")
+    payload = send_request.model_dump(exclude={"tenant_id"})
+    db_request = models.SendRequest(
+        **payload,
+        tenant_id=current_user.tenant_id,
+    )
     db.add(db_request)
     db.commit()
     db.refresh(db_request)
@@ -29,6 +53,9 @@ async def get_send_request(
 ):
     return (
         db.query(models.SendRequest)
-        .filter(models.SendRequest.id == request_id)
+        .filter(
+            models.SendRequest.id == request_id,
+            models.SendRequest.tenant_id == current_user.tenant_id,
+        )
         .first()
     )

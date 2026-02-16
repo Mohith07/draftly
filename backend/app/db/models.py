@@ -12,19 +12,32 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import relationship
+from pgvector.sqlalchemy import Vector
 
 from .session import Base
+
+
+class Tenant(Base):
+    __tablename__ = "tenants"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    users = relationship("User", back_populates="tenant")
 
 
 class User(Base):
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=False, index=True)
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
+    tenant = relationship("Tenant", back_populates="users")
     whatsapp_accounts = relationship("WhatsAppAccount", back_populates="user")
     knowledge_sources = relationship("KnowledgeSource", back_populates="user")
     drafts = relationship("Draft", back_populates="user")
@@ -34,10 +47,15 @@ class WhatsAppAccount(Base):
     __tablename__ = "whatsapp_accounts"
 
     id = Column(Integer, primary_key=True, index=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=False, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     provider = Column(String, default="meta", nullable=False)
     phone_number_id = Column(String, nullable=True)
     phone_number = Column(String, nullable=True)
+    waba_id = Column(String(64), nullable=True)
+    business_id = Column(String(64), nullable=True)
+    access_token = Column(Text, nullable=True)
+    connection_method = Column(String(16), nullable=True)  # 'oauth' | 'manual'
     status = Column(String, default="disconnected", nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
@@ -49,6 +67,7 @@ class Conversation(Base):
     __tablename__ = "conversations"
 
     id = Column(Integer, primary_key=True, index=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=False, index=True)
     account_id = Column(Integer, ForeignKey("whatsapp_accounts.id"), nullable=False)
     customer_phone = Column(String, index=True, nullable=False)
     last_message_at = Column(DateTime, nullable=True)
@@ -63,6 +82,7 @@ class Message(Base):
     __tablename__ = "whatsapp_messages"
 
     id = Column(Integer, primary_key=True, index=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=False, index=True)
     conversation_id = Column(Integer, ForeignKey("conversations.id"), nullable=False)
     direction = Column(String, nullable=False)  # inbound|outbound
     wa_message_id = Column(String, index=True, nullable=True)
@@ -82,26 +102,37 @@ class KnowledgeSource(Base):
     __tablename__ = "knowledge_sources"
 
     id = Column(Integer, primary_key=True, index=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=False, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     name = Column(String, nullable=False)
-    type = Column(String, nullable=False)  # excel|pdf|text|url
+    type = Column(String, nullable=False)  # excel|pdf|text|url|docx|csv|txt
     category = Column(String, nullable=True)
-    status = Column(String, default="pending", nullable=False)
+    doc_type = Column(String(50), nullable=True)
+    status = Column(String, default="pending", nullable=False)  # pending|processing|completed|failed
+    file_path = Column(String, nullable=True)
+    file_size = Column(Integer, nullable=True)
+    mime_type = Column(String, nullable=True)
+    processing_started_at = Column(DateTime, nullable=True)
+    processing_completed_at = Column(DateTime, nullable=True)
+    error_message = Column(Text, nullable=True)
     meta = Column(JSONB, nullable=True)
+    source_embedding = Column(Vector(1536), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     user = relationship("User", back_populates="knowledge_sources")
-    chunks = relationship("KnowledgeChunk", back_populates="source")
+    chunks = relationship("KnowledgeChunk", back_populates="source", cascade="all, delete-orphan")
 
 
 class KnowledgeChunk(Base):
     __tablename__ = "knowledge_chunks"
 
     id = Column(Integer, primary_key=True, index=True)
-    source_id = Column(Integer, ForeignKey("knowledge_sources.id"), nullable=False)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=False, index=True)
+    source_id = Column(Integer, ForeignKey("knowledge_sources.id", ondelete="CASCADE"), nullable=False)
     chunk_index = Column(Integer, nullable=False)
     content = Column(Text, nullable=False)
-    embedding = Column(ARRAY(Float), nullable=True)
+    embedding = Column(Vector(1536), nullable=True)
+    chunk_metadata = Column(JSONB, nullable=True)
     token_count = Column(Integer, nullable=True)
 
     source = relationship("KnowledgeSource", back_populates="chunks")
@@ -111,6 +142,7 @@ class Draft(Base):
     __tablename__ = "drafts"
 
     id = Column(Integer, primary_key=True, index=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=False, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     conversation_id = Column(Integer, ForeignKey("conversations.id"), nullable=True)
     context_message_id = Column(Integer, ForeignKey("whatsapp_messages.id"), nullable=True)
@@ -130,6 +162,7 @@ class SendRequest(Base):
     __tablename__ = "send_requests"
 
     id = Column(Integer, primary_key=True, index=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=False, index=True)
     draft_id = Column(Integer, ForeignKey("drafts.id"), nullable=False)
     account_id = Column(Integer, ForeignKey("whatsapp_accounts.id"), nullable=False)
     to_number = Column(String, nullable=False)

@@ -13,7 +13,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-# update DATABASE_URL, REDIS_URL, and any API keys
+# update DATABASE_URL, REDIS_URL, SECRET_KEY, and any API keys
 uvicorn app.main:app --reload --port 8888
 ```
 
