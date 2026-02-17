@@ -30,6 +30,7 @@ import { useNavigate } from 'react-router-dom';
 type Conversation = {
   id: number;
   customer_phone: string;
+  account_id: number;
   customer_name?: string;
   customer_email?: string;
   customer_company?: string;
@@ -71,6 +72,18 @@ const fetchJson = async (url: string) => {
   return res.json();
 };
 
+const postJson = async (url: string, body: Record<string, unknown>, method = 'POST') => {
+  const token = localStorage.getItem('token');
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(url, { method, headers, body: JSON.stringify(body) });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Request failed' }));
+    throw new Error(err.detail || 'Request failed');
+  }
+  return res.json();
+};
+
 const formatRelativeTime = (dateStr?: string) => {
   if (!dateStr) return '';
   const diffMs = Date.now() - new Date(dateStr).getTime();
@@ -96,6 +109,8 @@ export const InboxPage: React.FC = () => {
   const [currentDraft, setCurrentDraft] = useState<Draft | null>(null);
   const [draftBody, setDraftBody] = useState('');
   const [loadingDraft, setLoadingDraft] = useState(false);
+  const [sendingDraft, setSendingDraft] = useState(false);
+  const [regeneratingDraft, setRegeneratingDraft] = useState(false);
   const notify = useNotify();
   const theme = useTheme();
   const isSmDown = useMediaQuery(theme.breakpoints.down('sm'));
@@ -197,6 +212,59 @@ export const InboxPage: React.FC = () => {
     };
     loadDraft();
   }, [selectedId]);
+
+  const handleApproveAndSend = async () => {
+    if (!currentDraft || !selectedConversation) return;
+    setSendingDraft(true);
+    try {
+      // 1. Save any edits and mark draft as approved
+      await postJson(`/api/v1/drafts/${currentDraft.id}`, {
+        body: draftBody,
+        status: 'approved',
+      }, 'PATCH');
+
+      // 2. Create send request
+      await postJson('/api/v1/send', {
+        draft_id: currentDraft.id,
+        account_id: selectedConversation.account_id,
+        to_number: selectedConversation.customer_phone,
+      });
+
+      setCurrentDraft((prev) => prev ? { ...prev, status: 'sent' } : null);
+      notify('Message sent successfully', { type: 'success' });
+    } catch (e: any) {
+      notify(e.message || 'Failed to send message', { type: 'error' });
+    } finally {
+      setSendingDraft(false);
+    }
+  };
+
+  const handleRegenerate = async () => {
+    if (!currentDraft) return;
+    setRegeneratingDraft(true);
+    try {
+      const newDraft: Draft = await postJson(`/api/v1/drafts/${currentDraft.id}/regenerate`, {});
+      setCurrentDraft(newDraft);
+      setDraftBody(newDraft.body);
+      notify('Draft regenerated', { type: 'success' });
+    } catch (e: any) {
+      notify(e.message || 'Failed to regenerate draft', { type: 'error' });
+    } finally {
+      setRegeneratingDraft(false);
+    }
+  };
+
+  const handleDiscard = async () => {
+    if (!currentDraft) return;
+    try {
+      await postJson(`/api/v1/drafts/${currentDraft.id}`, { status: 'dismissed' }, 'PATCH');
+      setCurrentDraft(null);
+      setDraftBody('');
+      notify('Draft discarded', { type: 'info' });
+    } catch (e: any) {
+      notify(e.message || 'Failed to discard draft', { type: 'error' });
+    }
+  };
 
   const conversationsPanel = (
     <Paper variant="outlined" sx={{ height: { xs: 'auto', md: '78vh' }, minHeight: { xs: 240, md: 'auto' }, display: 'flex', flexDirection: 'column' }}>
@@ -384,14 +452,33 @@ export const InboxPage: React.FC = () => {
             <Divider />
 
             <Stack spacing={1}>
-              <Button variant="contained" fullWidth size="small">
-                Approve & Send
+              <Button
+                variant="contained"
+                fullWidth
+                size="small"
+                onClick={handleApproveAndSend}
+                disabled={sendingDraft || currentDraft.status === 'sent'}
+              >
+                {sendingDraft ? 'Sending...' : currentDraft.status === 'sent' ? 'Sent' : 'Approve & Send'}
               </Button>
               <Stack direction="row" spacing={1}>
-                <Button variant="outlined" fullWidth size="small">
-                  Regenerate
+                <Button
+                  variant="outlined"
+                  fullWidth
+                  size="small"
+                  onClick={handleRegenerate}
+                  disabled={regeneratingDraft || sendingDraft}
+                >
+                  {regeneratingDraft ? 'Regenerating...' : 'Regenerate'}
                 </Button>
-                <Button variant="text" color="secondary" fullWidth size="small">
+                <Button
+                  variant="text"
+                  color="secondary"
+                  fullWidth
+                  size="small"
+                  onClick={handleDiscard}
+                  disabled={sendingDraft}
+                >
                   Discard
                 </Button>
               </Stack>

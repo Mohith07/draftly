@@ -5,7 +5,7 @@ The client_secret never leaves the backend.
 """
 
 import logging
-from typing import Tuple
+from typing import Optional, Tuple
 
 import httpx
 
@@ -36,7 +36,7 @@ class MetaOAuthService:
                 "META_APP_ID and META_APP_SECRET must be set for Embedded Signup"
             )
 
-    async def exchange_code_for_token(self, code: str, redirect_uri: str | None = None) -> str:
+    async def exchange_code_for_token(self, code: str, redirect_uri: Optional[str] = None) -> str:
         """Exchange a short-lived OAuth code for a User Access Token.
 
         FB.login() with response_type='code' uses facebook.com/connect/login_success.html
