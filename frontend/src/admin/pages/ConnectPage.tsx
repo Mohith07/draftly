@@ -55,6 +55,15 @@ type ConnectedAccount = {
   connection_method: string | null;
 };
 
+const pickPreferredAccount = (accounts: ConnectedAccount[]): ConnectedAccount | null => {
+  if (!accounts.length) {
+    return null;
+  }
+  const newestFirst = [...accounts].sort((a, b) => b.id - a.id);
+  const connected = newestFirst.find((account) => account.status === 'connected');
+  return connected ?? newestFirst[0];
+};
+
 // ---------------------------------------------------------------------------
 // Meta App ID from env (public — safe to expose in browser)
 // ---------------------------------------------------------------------------
@@ -107,6 +116,38 @@ export const ConnectPage: React.FC = () => {
       exchangeCode(code);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadExistingAccount = async () => {
+      const token = getToken();
+      if (!token) {
+        return;
+      }
+      try {
+        const res = await fetch('/api/v1/accounts', {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        if (!res.ok) {
+          return;
+        }
+        const accounts: ConnectedAccount[] = await res.json();
+        if (active) {
+          setConnectedAccount(pickPreferredAccount(accounts));
+        }
+      } catch {
+        // Non-fatal: keep UI usable even if account fetch fails.
+      }
+    };
+
+    loadExistingAccount();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const exchangeCode = async (code: string) => {

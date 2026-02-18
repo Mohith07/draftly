@@ -79,7 +79,8 @@ async def meta_oauth_connect(
 ):
     """Exchange a Meta Embedded Signup OAuth code for credentials and connect the account.
 
-    If `account_id` is provided the existing account is updated; otherwise a new account is created.
+    Upsert behaviour: if the tenant already has a WhatsApp account it is updated in-place
+    (1 account per tenant by default). Pass `account_id` to target a specific account.
     The `access_token` is stored server-side only and never returned in responses.
     """
     try:
@@ -106,7 +107,7 @@ async def meta_oauth_connect(
         )
 
     if payload.account_id:
-        # Update existing account
+        # Explicit account_id: update that specific account
         db_account = (
             db.query(models.WhatsAppAccount)
             .filter(
@@ -118,14 +119,21 @@ async def meta_oauth_connect(
         if not db_account:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
     else:
-        # Create a new account
-        db_account = models.WhatsAppAccount(
-            user_id=current_user.id,
-            tenant_id=current_user.tenant_id,
-            provider="meta",
+        # No account_id: upsert — reuse the tenant's existing account if one exists
+        db_account = (
+            db.query(models.WhatsAppAccount)
+            .filter(models.WhatsAppAccount.tenant_id == current_user.tenant_id)
+            .order_by(models.WhatsAppAccount.id.asc())
+            .first()
         )
-        db.add(db_account)
-        db.flush()  # get the id before commit
+        if db_account is None:
+            db_account = models.WhatsAppAccount(
+                user_id=current_user.id,
+                tenant_id=current_user.tenant_id,
+                provider="meta",
+            )
+            db.add(db_account)
+            db.flush()
 
     db_account.waba_id = waba_id
     db_account.business_id = business_id
@@ -162,3 +170,55 @@ async def get_account(
     if not account:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
     return account
+
+
+@r.post("/accounts/{account_id}/disconnect", response_model=schemas.WhatsAppAccountOut)
+async def disconnect_account(
+    account_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_active_user),
+):
+    """Clear credentials and mark account as disconnected."""
+    account = (
+        db.query(models.WhatsAppAccount)
+        .filter(
+            models.WhatsAppAccount.id == account_id,
+            models.WhatsAppAccount.tenant_id == current_user.tenant_id,
+        )
+        .first()
+    )
+    if not account:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
+
+    account.access_token = None
+    account.status = "disconnected"
+    db.commit()
+    db.refresh(account)
+    logger.info(
+        f"[ACCOUNTS] Account disconnected: account_id={account_id} tenant={current_user.tenant_id}"
+    )
+    return account
+
+
+@r.delete("/accounts/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_account(
+    account_id: int,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_active_user),
+):
+    """Permanently delete a WhatsApp account and its credentials."""
+    account = (
+        db.query(models.WhatsAppAccount)
+        .filter(
+            models.WhatsAppAccount.id == account_id,
+            models.WhatsAppAccount.tenant_id == current_user.tenant_id,
+        )
+        .first()
+    )
+    if not account:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found")
+    db.delete(account)
+    db.commit()
+    logger.info(
+        f"[ACCOUNTS] Account deleted: account_id={account_id} tenant={current_user.tenant_id}"
+    )

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.db import models, schemas
 from app.db.session import get_db
 from app.core.auth import get_current_active_user
+from app.core.celery_app import celery_app
 
 send_router = r = APIRouter()
 
@@ -42,6 +43,10 @@ async def create_send_request(
     db.add(db_request)
     db.commit()
     db.refresh(db_request)
+
+    # Dispatch actual WhatsApp delivery
+    celery_app.send_task("app.tasks.dispatch_send_request_task", args=[db_request.id])
+
     return db_request
 
 

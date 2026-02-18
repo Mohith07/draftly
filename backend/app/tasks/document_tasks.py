@@ -196,7 +196,14 @@ def generate_rag_draft_task(
         from app.services.rag_service import rag_service
 
         # Get the message
-        message = db.query(models.Message).filter(models.Message.id == message_id).first()
+        message = (
+            db.query(models.Message)
+            .filter(
+                models.Message.id == message_id,
+                models.Message.tenant_id == tenant_id,
+            )
+            .first()
+        )
         if not message or not message.body_text:
             logger.warning(f"[RAG] Message {message_id} not found or has no text, skipping")
             return {"status": "skipped", "reason": "no message text"}
@@ -237,11 +244,49 @@ def generate_rag_draft_task(
         db.refresh(draft)
         logger.info(f"[RAG] Draft saved: draft_id={draft.id}")
 
+        # --- Auto-send evaluation ---
+        auto_sent = False
+        try:
+            from app.services.auto_send_service import auto_send_service
+
+            auto_sent = auto_send_service.evaluate_auto_send(
+                db=db,
+                tenant_id=tenant_id,
+                draft=draft,
+                message=message,
+                conversation_id=conversation_id,
+            )
+            if auto_sent:
+                # Persist draft status + queued SendRequest created by auto-send evaluation.
+                db.commit()
+                logger.info(f"[RAG] Draft auto-sent: draft_id={draft.id}")
+
+                # Dispatch the actual WhatsApp delivery
+                send_req = (
+                    db.query(models.SendRequest)
+                    .filter(
+                        models.SendRequest.draft_id == draft.id,
+                        models.SendRequest.tenant_id == tenant_id,
+                    )
+                    .order_by(models.SendRequest.id.desc())
+                    .first()
+                )
+                if send_req:
+                    celery_app.send_task(
+                        "app.tasks.dispatch_send_request_task", args=[send_req.id]
+                    )
+                    logger.info(
+                        f"[RAG] Dispatch task queued: send_request_id={send_req.id}"
+                    )
+        except Exception as e:
+            logger.warning(f"[RAG] Auto-send evaluation failed (non-fatal): {e}", exc_info=True)
+
         return {
             "status": "success",
             "draft_id": draft.id,
             "confidence": draft_data["confidence_level"],
             "sources_used": sources_used,
+            "auto_sent": auto_sent,
         }
 
     except Exception as e:

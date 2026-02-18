@@ -43,6 +43,13 @@ def upgrade():
             "INSERT INTO tenants (id, name, created_at) VALUES (:id, :name, :created_at)"
         ).bindparams(id=1, name="Default", created_at=datetime.utcnow())
     )
+    # Keep the PK sequence in sync after explicit id insert.
+    op.execute(
+        sa.text(
+            "SELECT setval(pg_get_serial_sequence('tenants', 'id'), "
+            "COALESCE((SELECT MAX(id) FROM tenants), 1))"
+        )
+    )
 
     _add_tenant_id("users")
     _add_tenant_id("whatsapp_accounts")

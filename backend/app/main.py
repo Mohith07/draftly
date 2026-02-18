@@ -16,6 +16,7 @@ from app.api.api_v1.routers import (
     drafts_router,
     send_router,
     webhooks_router,
+    auto_send_router,
 )
 from app.core import config
 from app.db.session import SessionLocal
@@ -35,6 +36,7 @@ openapi_tags = [
     {"name": "drafts", "description": "Draft replies and safety metadata."},
     {"name": "send", "description": "Outbound delivery requests."},
     {"name": "webhooks", "description": "Inbound provider callbacks."},
+    {"name": "auto-send", "description": "Auto-send rule engine settings and rules."},
 ]
 
 app = FastAPI(
@@ -163,6 +165,12 @@ app.include_router(
     dependencies=[Depends(get_current_active_user)],
 )
 app.include_router(webhooks_router, prefix="/api", tags=["webhooks"])
+app.include_router(
+    auto_send_router,
+    prefix="/api/v1",
+    tags=["auto-send"],
+    dependencies=[Depends(get_current_active_user)],
+)
 
 if __name__ == "__main__":
     uvicorn.run("main:app", host="0.0.0.0", reload=True, port=8888)

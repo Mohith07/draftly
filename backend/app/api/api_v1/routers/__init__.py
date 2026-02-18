@@ -6,6 +6,7 @@ from .knowledge import knowledge_router
 from .drafts import drafts_router
 from .send import send_router
 from .webhooks import webhooks_router
+from .auto_send import auto_send_router
 
 __all__ = [
     "auth_router",
@@ -16,4 +17,5 @@ __all__ = [
     "drafts_router",
     "send_router",
     "webhooks_router",
+    "auto_send_router",
 ]

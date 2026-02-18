@@ -1,7 +1,10 @@
+import re
 from datetime import datetime
-from typing import Any, List, Optional
+from typing import Any, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+E164_PATTERN = re.compile(r"^\+[1-9]\d{1,14}$")
 
 
 class ErrorResponse(BaseModel):
@@ -260,5 +263,107 @@ class SendRequestOut(SendRequestBase):
     error_message: Optional[str] = None
     queued_at: datetime
     sent_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# --- Auto-Send Rule Engine ---
+
+
+class AutoSendSettingsOut(BaseModel):
+    tenant_id: int
+    enabled: bool
+    updated_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AutoSendSettingsUpdate(BaseModel):
+    enabled: bool
+
+
+class RuleCondition(BaseModel):
+    type: Literal["confidence_gte", "phone_number_match", "keyword_match"]
+    value: str
+
+    @field_validator("value")
+    @classmethod
+    def validate_value(cls, v: str, info) -> str:
+        if not v or not v.strip():
+            raise ValueError("Condition value must not be empty")
+        condition_type = info.data.get("type")
+        if condition_type == "confidence_gte" and v not in ("low", "medium", "high"):
+            raise ValueError("confidence_gte value must be 'low', 'medium', or 'high'")
+        if condition_type == "phone_number_match" and not E164_PATTERN.match(v.strip()):
+            raise ValueError("Phone number must be valid E.164 format (e.g., +15551234567)")
+        if condition_type == "keyword_match" and len(v.strip()) > 500:
+            raise ValueError("Keyword must be 500 characters or fewer")
+        return v.strip()
+
+
+class AutoSendRuleCreate(BaseModel):
+    name: str
+    is_active: bool = True
+    conditions: List[RuleCondition]
+    priority: int = Field(default=0, ge=0, le=999)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v: str) -> str:
+        if not v or not v.strip():
+            raise ValueError("Rule name must not be empty")
+        if len(v.strip()) > 255:
+            raise ValueError("Rule name must be 255 characters or fewer")
+        return v.strip()
+
+    @field_validator("conditions")
+    @classmethod
+    def validate_conditions(cls, v: List) -> List:
+        if len(v) == 0:
+            raise ValueError("At least one condition is required")
+        if len(v) > 10:
+            raise ValueError("A rule can have at most 10 conditions")
+        return v
+
+
+class AutoSendRuleUpdate(BaseModel):
+    name: Optional[str] = None
+    is_active: Optional[bool] = None
+    conditions: Optional[List[RuleCondition]] = None
+    priority: Optional[int] = Field(default=None, ge=0, le=999)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v: Optional[str]) -> Optional[str]:
+        if v is not None:
+            if not v.strip():
+                raise ValueError("Rule name must not be empty")
+            if len(v.strip()) > 255:
+                raise ValueError("Rule name must be 255 characters or fewer")
+            return v.strip()
+        return v
+
+    @field_validator("conditions")
+    @classmethod
+    def validate_conditions(cls, v: Optional[List]) -> Optional[List]:
+        if v is not None:
+            if len(v) == 0:
+                raise ValueError("At least one condition is required")
+            if len(v) > 10:
+                raise ValueError("A rule can have at most 10 conditions")
+        return v
+
+
+class AutoSendRuleOut(BaseModel):
+    id: int
+    tenant_id: int
+    name: str
+    is_active: bool
+    conditions: List[RuleCondition]
+    priority: int
+    created_by: Optional[int] = None
+    updated_by: Optional[int] = None
+    created_at: datetime
+    updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

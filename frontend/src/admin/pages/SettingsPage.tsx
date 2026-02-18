@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Box, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { AutoSendSettings } from '../components/AutoSendSettings';
 
 const STORAGE_KEY = 'draftly.defaultTone';
 
@@ -59,6 +60,10 @@ export const SettingsPage: React.FC = () => {
           )}
         </Stack>
       </Paper>
+
+      <Box mt={3}>
+        <AutoSendSettings />
+      </Box>
     </Box>
   );
 };

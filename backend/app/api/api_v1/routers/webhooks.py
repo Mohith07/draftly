@@ -80,14 +80,19 @@ async def whatsapp_webhook(
             display_phone = metadata.get("display_phone_number")
             logger.info(f"[WEBHOOK] Inbound message event: phone_number_id={phone_number_id}")
 
-            # Look up account by phone_number_id
+            # Look up account by phone_number_id — prefer connected accounts with a stored token
             account = (
                 db.query(models.WhatsAppAccount)
-                .filter(models.WhatsAppAccount.phone_number_id == phone_number_id)
+                .filter(
+                    models.WhatsAppAccount.phone_number_id == phone_number_id,
+                    models.WhatsAppAccount.status == "connected",
+                    models.WhatsAppAccount.access_token.isnot(None),
+                )
+                .order_by(models.WhatsAppAccount.id.desc())
                 .first()
             )
             if not account:
-                logger.warning(f"[WEBHOOK] No account found for phone_number_id={phone_number_id}")
+                logger.warning(f"[WEBHOOK] No connected account with credentials found for phone_number_id={phone_number_id}")
                 continue
             tenant_id = account.tenant_id
             logger.info(f"[WEBHOOK] Account found: account_id={account.id} tenant_id={tenant_id}")
