@@ -42,8 +42,8 @@ const countUp = keyframes`
 `;
 
 /* ─── Font stacks ─── */
-const serif = '"Instrument Serif", Georgia, serif';
-const sans = '"DM Sans", system-ui, sans-serif';
+const serif = '"Bricolage Grotesque", system-ui, sans-serif';
+const sans = '"Manrope", system-ui, sans-serif';
 
 /* ─── Shared style helpers ─── */
 const sectionLabel = {
@@ -280,10 +280,11 @@ export function LandingPage() {
               <Typography
                 sx={{
                   fontFamily: serif,
+                  fontWeight: 800,
                   fontSize: { xs: '2.8rem', sm: '3.6rem', md: '4.2rem' },
                   lineHeight: 1.02,
                   color: 'var(--ink)',
-                  letterSpacing: '-0.03em',
+                  letterSpacing: '-0.04em',
                   mb: 3,
                   animation: `${fadeUp} 0.7s 0.1s ease-out both`,
                 }}
@@ -567,9 +568,10 @@ export function LandingPage() {
                 key={co}
                 sx={{
                   fontFamily: serif,
+                  fontWeight: 700,
                   fontSize: { xs: '1rem', md: '1.2rem' },
                   color: 'var(--ink)',
-                  fontStyle: 'italic',
+                  letterSpacing: '-0.01em',
                   whiteSpace: 'nowrap',
                   userSelect: 'none',
                 }}
@@ -608,12 +610,12 @@ export function LandingPage() {
                 <Typography
                   sx={{
                     fontFamily: serif,
-                    fontStyle: 'italic',
+                    fontWeight: 800,
                     fontSize: { xs: '2.5rem', md: '3rem' },
                     color: 'var(--green-mid)',
                     lineHeight: 1,
                     mb: 0.75,
-                    letterSpacing: '-0.03em',
+                    letterSpacing: '-0.04em',
                   }}
                 >
                   {m.value}
@@ -635,9 +637,10 @@ export function LandingPage() {
             <Typography
               sx={{
                 fontFamily: serif,
+                fontWeight: 700,
                 fontSize: { xs: '2rem', md: '2.6rem' },
                 color: 'var(--ink)',
-                letterSpacing: '-0.025em',
+                letterSpacing: '-0.03em',
               }}
             >
               Everything your team needs,{' '}
@@ -738,9 +741,10 @@ export function LandingPage() {
               <Typography
                 sx={{
                   fontFamily: serif,
+                  fontWeight: 700,
                   fontSize: { xs: '2rem', md: '2.5rem' },
                   color: 'var(--ink)',
-                  letterSpacing: '-0.02em',
+                  letterSpacing: '-0.03em',
                   lineHeight: 1.12,
                   mb: 2,
                 }}
@@ -870,6 +874,7 @@ export function LandingPage() {
                 <Typography
                   sx={{
                     fontFamily: serif,
+                    fontWeight: 600,
                     fontSize: { xs: '1.35rem', md: '1.6rem' },
                     lineHeight: 1.35,
                     mb: 4,
@@ -906,9 +911,10 @@ export function LandingPage() {
               <Typography
                 sx={{
                   fontFamily: serif,
+                  fontWeight: 700,
                   fontSize: { xs: '2rem', md: '2.2rem' },
                   color: 'var(--ink)',
-                  letterSpacing: '-0.02em',
+                  letterSpacing: '-0.03em',
                   mb: 3.5,
                 }}
               >
@@ -997,8 +1003,9 @@ export function LandingPage() {
             <Typography
               sx={{
                 fontFamily: serif,
+                fontWeight: 800,
                 fontSize: { xs: '2.2rem', md: '3rem' },
-                letterSpacing: '-0.03em',
+                letterSpacing: '-0.04em',
                 lineHeight: 1.1,
                 mb: 2,
                 position: 'relative',

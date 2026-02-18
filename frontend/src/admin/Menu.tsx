@@ -8,86 +8,177 @@ import DraftsIcon from '@mui/icons-material/Drafts';
 import PeopleIcon from '@mui/icons-material/People';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import LogoutIcon from '@mui/icons-material/Logout';
-import logoUrl from '../logo.svg';
 
-const menuItems = [
-  { to: '/connect', label: 'Connect', icon: <LinkIcon fontSize="small" /> },
-  { to: '/inbox', label: 'Inbox', icon: <MailOutlineIcon fontSize="small" /> },
-  { to: '/knowledge', label: 'Knowledge', icon: <SourceIcon fontSize="small" /> },
-  { to: '/drafts', label: 'Drafts', icon: <DraftsIcon fontSize="small" /> },
-  { to: '/users', label: 'Users', icon: <PeopleIcon fontSize="small" /> },
-  { to: '/settings', label: 'Settings', icon: <SettingsOutlinedIcon fontSize="small" /> },
+const menuGroups = [
+  {
+    label: 'Workspace',
+    items: [
+      { to: '/connect', label: 'Connect', icon: <LinkIcon fontSize="small" /> },
+      { to: '/inbox', label: 'Inbox', icon: <MailOutlineIcon fontSize="small" /> },
+    ],
+  },
+  {
+    label: 'Content',
+    items: [
+      { to: '/knowledge', label: 'Knowledge', icon: <SourceIcon fontSize="small" /> },
+      { to: '/drafts', label: 'Drafts', icon: <DraftsIcon fontSize="small" /> },
+    ],
+  },
+  {
+    label: 'Admin',
+    items: [
+      { to: '/users', label: 'Users', icon: <PeopleIcon fontSize="small" /> },
+      { to: '/settings', label: 'Settings', icon: <SettingsOutlinedIcon fontSize="small" /> },
+    ],
+  },
 ];
 
 const logoutItem = { to: '/logout', label: 'Log out', icon: <LogoutIcon fontSize="small" /> };
-
-const menuItemSx = {
-  borderRadius: 2,
-  mx: 1.5,
-  my: 0.5,
-  py: 1,
-  fontWeight: 600,
-  color: 'text.secondary',
-  '&.RaMenuItemLink-active': {
-    backgroundColor: 'rgba(15,118,110,0.12)',
-    color: 'primary.main',
-    '& .MuiListItemIcon-root': {
-      color: 'primary.main',
-    },
-  },
-  '& .MuiListItemIcon-root': {
-    minWidth: 36,
-  },
-};
 
 export const DraftlyMenu = () => {
   const [open] = useSidebarState();
   const basename = useBasename();
 
+  const menuItemSx = {
+    display: 'flex',
+    alignItems: 'center',
+    borderRadius: '8px',
+    mx: 1,
+    my: 0.25,
+    py: 0.75,
+    width: 'calc(100% - 16px)',
+    fontSize: '0.8375rem',
+    fontWeight: 500,
+    color: '#4A5568',
+    letterSpacing: '0.005em',
+    transition: 'all 0.15s ease',
+    textDecoration: 'none',
+    boxSizing: 'border-box',
+    // Centre icon when collapsed
+    ...(!open && {
+      justifyContent: 'center',
+      px: 1,
+    }),
+    '&:hover': {
+      backgroundColor: 'rgba(27,67,50,0.06)',
+      color: '#1B4332',
+      '& .MuiListItemIcon-root': { color: '#2D6A4F' },
+    },
+    '&.RaMenuItemLink-active': {
+      backgroundColor: 'rgba(27,67,50,0.11)',
+      color: '#1B4332',
+      fontWeight: 600,
+      '& .MuiListItemIcon-root': { color: '#1B4332' },
+    },
+    '& .MuiListItemIcon-root': {
+      minWidth: open ? 32 : 'unset',
+      color: '#94A3B8',
+      transition: 'color 0.15s ease',
+    },
+  };
+
+  const logoutSx = {
+    ...menuItemSx,
+    color: '#94A3B8',
+    '&:hover': {
+      backgroundColor: 'rgba(220,38,38,0.06)',
+      color: '#DC2626',
+      '& .MuiListItemIcon-root': { color: '#DC2626' },
+    },
+    '&.RaMenuItemLink-active': {},
+  };
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <Box sx={{ px: 2, py: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+      {/* Logo */}
+      <Box sx={{ px: open ? 2 : 1.25, py: 1.75, borderBottom: '1px solid rgba(0,0,0,0.07)' }}>
         <Box
           sx={{
             display: 'flex',
             alignItems: 'center',
-            gap: 1.5,
+            gap: 1.25,
             justifyContent: open ? 'flex-start' : 'center',
           }}
         >
-          <Box component="img" src={logoUrl} alt="Draftly logo" sx={{ width: 32, height: 32 }} />
+          <Box
+            sx={{
+              width: 30,
+              height: 30,
+              borderRadius: '8px',
+              background: 'linear-gradient(145deg, #1B4332, #2D6A4F)',
+              boxShadow: '0 2px 6px rgba(27,67,50,0.3)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#fff',
+              fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
+              fontSize: '0.95rem',
+              fontWeight: 800,
+              flexShrink: 0,
+              userSelect: 'none',
+              letterSpacing: '-0.02em',
+            }}
+          >
+            D
+          </Box>
           {open && (
-            <Box>
-              <Typography variant="subtitle1" fontWeight={700}>
-                Draftly
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Content workspace
-              </Typography>
-            </Box>
+            <Typography
+              sx={{
+                fontFamily: '"Bricolage Grotesque", system-ui, sans-serif',
+                fontSize: '1.05rem',
+                fontWeight: 700,
+                color: '#1A1A1A',
+                letterSpacing: '-0.02em',
+                lineHeight: 1,
+              }}
+            >
+              Draftly
+            </Typography>
           )}
         </Box>
       </Box>
 
-      <Box sx={{ flex: 1, py: 1 }}>
-        {menuItems.map((item) => (
-          <MenuItemLink
-            key={item.to}
-            to={`${basename}${item.to}`}
-            primaryText={item.label}
-            leftIcon={item.icon}
-            sx={menuItemSx}
-          />
+      {/* Nav groups */}
+      <Box sx={{ flex: 1, py: 1.5, overflowY: 'auto' }}>
+        {menuGroups.map((group, gi) => (
+          <Box key={group.label} sx={{ mb: gi < menuGroups.length - 1 ? 1.5 : 0 }}>
+            {open && (
+              <Typography
+                sx={{
+                  px: 2.25,
+                  mb: 0.5,
+                  fontSize: '0.64rem',
+                  fontWeight: 600,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  color: '#C4C0BB',
+                  fontFamily: '"Manrope", system-ui, sans-serif',
+                }}
+              >
+                {group.label}
+              </Typography>
+            )}
+            {group.items.map((item) => (
+              <MenuItemLink
+                key={item.to}
+                to={`${basename}${item.to}`}
+                primaryText={open ? item.label : ''}
+                leftIcon={item.icon}
+                sx={menuItemSx}
+              />
+            ))}
+          </Box>
         ))}
       </Box>
 
-      <Divider />
+      {/* Log out */}
+      <Divider sx={{ borderColor: 'rgba(0,0,0,0.07)' }} />
       <Box sx={{ py: 1 }}>
         <MenuItemLink
           to={logoutItem.to}
-          primaryText={logoutItem.label}
+          primaryText={open ? logoutItem.label : ''}
           leftIcon={logoutItem.icon}
-          sx={menuItemSx}
+          sx={logoutSx}
         />
       </Box>
     </Box>

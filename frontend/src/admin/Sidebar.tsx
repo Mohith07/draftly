@@ -8,13 +8,13 @@ export const DraftlySidebar = (props: any) => (
     closedSize={72}
     sx={{
       '& .MuiPaper-root': {
-        backgroundColor: 'background.paper',
-        borderRight: '1px solid',
-        borderColor: 'divider',
+        backgroundColor: '#F4F2EE',
+        borderRight: '1px solid rgba(0,0,0,0.07)',
       },
       '& .RaSidebar-fixed': {
         display: 'flex',
         flexDirection: 'column',
+        width: 'inherit',
       },
     }}
   />
