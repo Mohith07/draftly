@@ -7,6 +7,7 @@ from .drafts import drafts_router
 from .send import send_router
 from .webhooks import webhooks_router
 from .auto_send import auto_send_router
+from .ops import ops_router
 
 __all__ = [
     "auth_router",
@@ -18,4 +19,5 @@ __all__ = [
     "send_router",
     "webhooks_router",
     "auto_send_router",
+    "ops_router",
 ]

@@ -9,7 +9,7 @@ from app.db.crud import (
     delete_user,
     edit_user,
 )
-from app.db.schemas import UserCreate, UserEdit, UserOut
+from app.db.schemas import UserCreate, UserEdit, UserOut, UserTimezoneUpdate
 from app.core.auth import get_current_active_user
 
 users_router = r = APIRouter()
@@ -32,6 +32,20 @@ async def users_list(
 
 @r.get("/users/me", response_model=UserOut, response_model_exclude_none=True)
 async def user_me(current_user=Depends(get_current_active_user)):
+    return current_user
+
+
+@r.patch("/users/me", response_model=UserOut, response_model_exclude_none=True)
+async def update_my_timezone(
+    body: UserTimezoneUpdate,
+    db=Depends(get_db),
+    current_user=Depends(get_current_active_user),
+):
+    """Update the authenticated user's timezone preference."""
+    current_user.timezone = body.timezone
+    db.add(current_user)
+    db.commit()
+    db.refresh(current_user)
     return current_user
 
 

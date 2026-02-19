@@ -8,6 +8,7 @@ import DraftsIcon from '@mui/icons-material/Drafts';
 import PeopleIcon from '@mui/icons-material/People';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import LogoutIcon from '@mui/icons-material/Logout';
+import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 
 const menuGroups = [
   {
@@ -22,6 +23,12 @@ const menuGroups = [
     items: [
       { to: '/knowledge', label: 'Knowledge', icon: <SourceIcon fontSize="small" /> },
       { to: '/drafts', label: 'Drafts', icon: <DraftsIcon fontSize="small" /> },
+    ],
+  },
+  {
+    label: 'Operations',
+    items: [
+      { to: '/daily-summary', label: 'Daily Summary', icon: <AssessmentOutlinedIcon fontSize="small" /> },
     ],
   },
   {

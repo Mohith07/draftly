@@ -34,9 +34,28 @@ class UserEdit(UserBase):
 class UserOut(UserBase):
     id: int
     tenant_id: int
+    timezone: Optional[str] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class UserTimezoneUpdate(BaseModel):
+    timezone: str
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, v: str) -> str:
+        import re
+        _IANA_PATTERN = re.compile(r'^[A-Za-z_]+(/[A-Za-z_+\-0-9]+)*$')
+        if not _IANA_PATTERN.match(v):
+            raise ValueError(f"Invalid timezone format: {v!r}")
+        try:
+            from zoneinfo import ZoneInfo
+            ZoneInfo(v)
+        except Exception:
+            raise ValueError(f"Unknown IANA timezone: {v!r}")
+        return v
 
 
 class WhatsAppAccountBase(BaseModel):
@@ -367,3 +386,68 @@ class AutoSendRuleOut(BaseModel):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# --- Daily Operations Summary ---
+
+class SummaryKPI(BaseModel):
+    inbound_count: int
+    outbound_count: int
+    unresolved_count: int
+    auto_sent_count: int
+    manual_sent_count: int
+    failed_send_count: int
+
+
+class SummaryItemOut(BaseModel):
+    id: int
+    highlight_type: str
+    conversation_id: Optional[int] = None
+    account_id: Optional[int] = None
+    description: str
+    meta: Optional[dict] = None
+    is_reviewed: bool
+    reviewed_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class DailySummaryOut(BaseModel):
+    id: int
+    tenant_id: int
+    account_id: Optional[int] = None
+    summary_date: str
+    timezone: str
+    kpi: SummaryKPI
+    highlights: List[SummaryItemOut]
+    computed_at: datetime
+    window_start_utc: datetime
+    window_end_utc: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+    @classmethod
+    def from_orm_with_items(cls, summary) -> "DailySummaryOut":
+        return cls(
+            id=summary.id,
+            tenant_id=summary.tenant_id,
+            account_id=summary.account_id,
+            summary_date=summary.summary_date,
+            timezone=summary.timezone,
+            kpi=SummaryKPI(
+                inbound_count=summary.inbound_count,
+                outbound_count=summary.outbound_count,
+                unresolved_count=summary.unresolved_count,
+                auto_sent_count=summary.auto_sent_count,
+                manual_sent_count=summary.manual_sent_count,
+                failed_send_count=summary.failed_send_count,
+            ),
+            highlights=[SummaryItemOut.model_validate(item) for item in summary.items],
+            computed_at=summary.computed_at,
+            window_start_utc=summary.window_start_utc,
+            window_end_utc=summary.window_end_utc,
+        )
+
+
+class SummaryItemPatch(BaseModel):
+    is_reviewed: bool

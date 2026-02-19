@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Box, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import React, { useEffect, useState } from 'react';
+import { Autocomplete, Box, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { AutoSendSettings } from '../components/AutoSendSettings';
 
 const STORAGE_KEY = 'draftly.defaultTone';
@@ -11,8 +11,56 @@ const toneOptions = [
   { value: 'formal', label: 'Formal', helper: 'Professional and policy-forward.' },
 ];
 
+// IANA timezone list from browser
+const timezoneOptions: string[] = (Intl as any).supportedValuesOf
+  ? (Intl as any).supportedValuesOf('timeZone')
+  : ['UTC', 'America/New_York', 'Europe/London', 'Asia/Kolkata', 'Asia/Tokyo', 'Asia/Singapore'];
+
 export const SettingsPage: React.FC = () => {
   const [tone, setTone] = useState(() => localStorage.getItem(STORAGE_KEY) || 'concise');
+
+  // Timezone state
+  const [userTimezone, setUserTimezone] = useState<string>(
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone
+  );
+  const [tzSaving, setTzSaving] = useState(false);
+  const [tzError, setTzError] = useState<string | null>(null);
+
+  // Load saved timezone from server on mount
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    fetch('/api/v1/users/me', {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    })
+      .then((r) => r.json())
+      .then((user: any) => {
+        if (user?.timezone) setUserTimezone(user.timezone);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleTimezoneChange = async (newTz: string | null) => {
+    if (!newTz) return;
+    setUserTimezone(newTz);
+    setTzSaving(true);
+    setTzError(null);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/v1/users/me', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ timezone: newTz }),
+      });
+      if (!res.ok) throw new Error(`Server error ${res.status}`);
+    } catch (err: any) {
+      setTzError(err.message || 'Failed to save timezone');
+    } finally {
+      setTzSaving(false);
+    }
+  };
 
   const selectedHelper = toneOptions.find((option) => option.value === tone)?.helper;
 
@@ -63,6 +111,40 @@ export const SettingsPage: React.FC = () => {
 
       <Box mt={3}>
         <AutoSendSettings />
+      </Box>
+
+      <Box mt={3}>
+        <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, maxWidth: 720 }}>
+          <Stack spacing={1.5}>
+            <Box>
+              <Typography variant="subtitle1" fontWeight={600}>Timezone</Typography>
+              <Typography variant="body2" color="text.secondary">
+                Used to determine the day boundaries in the Daily Operations Summary.
+                Defaults to your browser's detected timezone.
+              </Typography>
+            </Box>
+            <Autocomplete
+              value={userTimezone}
+              options={timezoneOptions}
+              onChange={(_, value) => handleTimezoneChange(value)}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Timezone"
+                  size="small"
+                  helperText={
+                    tzSaving ? 'Saving…' :
+                    tzError ? tzError :
+                    `Currently set to: ${userTimezone}`
+                  }
+                  error={Boolean(tzError)}
+                />
+              )}
+              sx={{ maxWidth: 360 }}
+              disableClearable
+            />
+          </Stack>
+        </Paper>
       </Box>
     </Box>
   );

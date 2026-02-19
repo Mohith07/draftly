@@ -1,12 +1,16 @@
 """RAG service — two-stage retrieval with source-level summary embeddings."""
 
 import logging
+import math
+import re
+from datetime import datetime, timedelta
 from typing import List, Optional
 
 from rapidfuzz import process as fuzz_process, fuzz
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core import config
 from app.db import models
 from app.services.embedding_service import embedding_service
 from app.services.llm_service import llm_service
@@ -16,9 +20,192 @@ logger = logging.getLogger(__name__)
 # doc_types that use fuzzy metadata matching instead of vector search
 STRUCTURED_DOC_TYPES = {"pricing", "product_catalog"}
 
+# Sentinel for messages missing both received_at and sent_at
+_EPOCH_MIN = datetime(1970, 1, 1, 0, 0, 0)
+
+# Pre-computed constant — avoids recomputing math.log(2) on every _score_message call
+_LN2 = math.log(2)
+
 
 class RAGService:
     """Service for RAG-based semantic search and draft generation."""
+
+    # ------------------------------------------------------------------
+    # Context-aware conversation history selection helpers
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _resolve_event_at(
+        received_at: Optional[datetime],
+        sent_at: Optional[datetime],
+    ) -> datetime:
+        """COALESCE(received_at, sent_at, epoch_min).
+
+        Outbound messages have received_at=NULL and sent_at=<timestamp>.
+        Returns epoch_min as a sentinel so ghost rows sort to the bottom.
+        """
+        if received_at is not None:
+            return received_at
+        if sent_at is not None:
+            return sent_at
+        return _EPOCH_MIN
+
+    @staticmethod
+    def _is_same_day(event_at: datetime, now_utc: datetime) -> bool:
+        """True when event_at falls on the same UTC calendar day as now_utc."""
+        return event_at.date() == now_utc.date()
+
+    @staticmethod
+    def _within_lookback(event_at: datetime, now_utc: datetime, hours: int) -> bool:
+        """True when event_at is within `hours` hours before now_utc."""
+        cutoff = now_utc - timedelta(hours=hours)
+        return event_at >= cutoff
+
+    @staticmethod
+    def _estimate_tokens(text: str) -> int:
+        """Estimate token count as word_count × 1.3 (no tiktoken dependency).
+
+        For English chat messages this is within ~10% of actual BPE counts.
+        """
+        if not text:
+            return 0
+        return max(1, round(len(text.split()) * 1.3))
+
+    @staticmethod
+    def _keyword_overlap(query: str, body_text: str) -> float:
+        """Jaccard-like overlap between content-bearing tokens in query and message.
+
+        Tokens ≤2 chars are skipped as a cheap stop-word proxy.
+        Returns a float in [0.0, 1.0].
+        """
+        def _tokens(t: str) -> set:
+            return {tok for tok in re.split(r"[^a-z0-9]+", t.lower()) if len(tok) > 2}
+
+        q_tokens = _tokens(query)
+        m_tokens = _tokens(body_text)
+        if not q_tokens or not m_tokens:
+            return 0.0
+        return len(q_tokens & m_tokens) / len(q_tokens | m_tokens)
+
+    @staticmethod
+    def _score_message(msg_dict: dict, query: str, now_utc: datetime) -> float:
+        """Composite relevance score for a single history message.
+
+        Component weights:
+          recency_score   : 0.00 – 0.40  (exponential decay, half-life = 12h)
+          same_day_boost  : 0.00 or 0.15
+          inbound_boost   : 0.00 or 0.20
+          keyword_overlap : 0.00 – 0.25  (Jaccard × 0.25)
+        """
+        body_text = msg_dict.get("body_text") or ""
+        direction = msg_dict.get("direction", "")
+        event_at: datetime = msg_dict["event_at"]
+
+        # Recency: exponential decay with 12h half-life
+        age_hours = max(0.0, (now_utc - event_at).total_seconds() / 3600.0)
+        recency_score = 0.40 * math.exp(-_LN2 * age_hours / 12.0)
+
+        same_day_boost = 0.15 if (event_at.date() == now_utc.date()) else 0.0
+        inbound_boost = 0.20 if direction == "inbound" else 0.0
+        keyword_score = 0.25 * RAGService._keyword_overlap(query, body_text)
+
+        return recency_score + same_day_boost + inbound_boost + keyword_score
+
+    @staticmethod
+    def _select_conversation_history(
+        db: Session,
+        conversation_id: int,
+        tenant_id: int,
+        query: str,
+        now_utc: Optional[datetime] = None,
+    ) -> List[dict]:
+        """Select a context-aware, token-budgeted conversation history.
+
+        Algorithm:
+          1. Load up to HISTORY_MAX_CANDIDATES messages (single DB query).
+             NULLS LAST ordering handles NULL received_at for outbound messages.
+          2. Normalise event_at = COALESCE(received_at, sent_at, epoch_min).
+          3. Temporal filter: same-day primary → 24h fallback.
+          4. Score each candidate.
+          5. Greedy token-budget admission (highest-score first; skip not break
+             so shorter messages still fit when a large message is rejected).
+          6. Re-sort admitted messages by event_at ASC (chronological for LLM).
+
+        Returns a list of {"direction": str, "body_text": str} dicts —
+        the same shape as the legacy path — so llm_service requires no
+        signature changes beyond removing the [-5:] trim.
+        """
+        if now_utc is None:
+            now_utc = datetime.utcnow()
+
+        # Step 1: Single DB query — body_text filters applied at DB level
+        # NOTE: requires PostgreSQL for NULLS LAST support.
+        candidates_orm = (
+            db.query(models.Message)
+            .filter(
+                models.Message.conversation_id == conversation_id,
+                models.Message.tenant_id == tenant_id,
+                models.Message.body_text.isnot(None),
+                models.Message.body_text != "",
+            )
+            .order_by(
+                models.Message.received_at.desc().nullslast(),
+                models.Message.sent_at.desc().nullslast(),
+                models.Message.id.desc(),
+            )
+            .limit(config.HISTORY_MAX_CANDIDATES)
+            .all()
+        )
+
+        if not candidates_orm:
+            return []
+
+        # Step 2: Normalise event_at
+        candidates = []
+        for msg in candidates_orm:
+            event_at = RAGService._resolve_event_at(msg.received_at, msg.sent_at)
+            candidates.append({
+                "message_id": msg.id,
+                "direction": msg.direction,
+                "body_text": msg.body_text,
+                "event_at": event_at,
+            })
+
+        # Step 3: Temporal filtering — same-day primary, 24h fallback
+        if config.HISTORY_SAME_DAY_ENABLED:
+            same_day = [c for c in candidates if RAGService._is_same_day(c["event_at"], now_utc)]
+            pool = same_day if same_day else [
+                c for c in candidates
+                if RAGService._within_lookback(c["event_at"], now_utc, config.HISTORY_LOOKBACK_HOURS)
+            ]
+        else:
+            pool = [
+                c for c in candidates
+                if RAGService._within_lookback(c["event_at"], now_utc, config.HISTORY_LOOKBACK_HOURS)
+            ]
+
+        if not pool:
+            return []
+
+        # Step 4: Score each candidate
+        for c in pool:
+            c["score"] = RAGService._score_message(c, query, now_utc)
+            c["token_estimate"] = RAGService._estimate_tokens(c["body_text"])
+
+        # Step 5: Greedy token-budget admission (continue not break)
+        pool.sort(key=lambda x: x["score"], reverse=True)
+        admitted = []
+        tokens_used = 0
+        for c in pool:
+            if tokens_used + c["token_estimate"] > config.HISTORY_MAX_TOKENS:
+                continue  # skip but keep scanning for shorter messages that still fit
+            admitted.append(c)
+            tokens_used += c["token_estimate"]
+
+        # Step 6: Restore chronological order
+        admitted.sort(key=lambda x: x["event_at"])
+
+        return [{"direction": c["direction"], "body_text": c["body_text"]} for c in admitted]
 
     # ------------------------------------------------------------------
     # Stage 1: find the best-matching knowledge source for the query
@@ -110,13 +297,15 @@ class RAGService:
             score_cutoff=70,
         )
 
+        # Fetch source once outside the loop (was N+1 previously)
+        source = db.query(models.KnowledgeSource).filter(
+            models.KnowledgeSource.id == source_id
+        ).first()
+
         results = []
         for match_str, score, idx in matches:
             chunk, _ = candidates[idx]
             meta = chunk.chunk_metadata or {}
-            source = db.query(models.KnowledgeSource).filter(
-                models.KnowledgeSource.id == source_id
-            ).first()
             results.append(
                 {
                     "chunk_id": chunk.id,
@@ -418,20 +607,78 @@ class RAGService:
 
         conversation_history = None
         if conversation_id:
-            messages = (
-                db.query(models.Message)
-                .filter(
-                    models.Message.conversation_id == conversation_id,
-                    models.Message.tenant_id == tenant_id,
+            now_utc = datetime.utcnow()
+
+            if config.HISTORY_CONTEXT_ENABLED:
+                # Context-aware history selection
+                conversation_history = self._select_conversation_history(
+                    db=db,
+                    conversation_id=conversation_id,
+                    tenant_id=tenant_id,
+                    query=query,
+                    now_utc=now_utc,
                 )
-                .order_by(models.Message.received_at.desc())
-                .limit(10)
-                .all()
-            )
-            conversation_history = [
-                {"direction": msg.direction, "body_text": msg.body_text}
-                for msg in reversed(messages)
-            ]
+
+                # Shadow logging: compare new vs legacy path (PII-safe: no raw body_text)
+                if config.HISTORY_SHADOW_LOG_ENABLED:
+                    # Mirror the same body_text filters as the new path for accurate divergence metrics
+                    legacy_messages = (
+                        db.query(models.Message)
+                        .filter(
+                            models.Message.conversation_id == conversation_id,
+                            models.Message.tenant_id == tenant_id,
+                            models.Message.body_text.isnot(None),
+                            models.Message.body_text != "",
+                        )
+                        .order_by(models.Message.received_at.desc())
+                        .limit(10)
+                        .all()
+                    )
+                    legacy_history = [
+                        {"direction": m.direction, "body_text": m.body_text}
+                        for m in reversed(legacy_messages)
+                    ]
+                    logger.info("[HISTORY_SHADOW] %s", {
+                        "event": "history_selector_shadow",
+                        "conversation_id": conversation_id,
+                        "tenant_id": tenant_id,
+                        "now_utc": now_utc.isoformat(),
+                        "legacy": {
+                            "count": len(legacy_history),
+                            "has_outbound": any(
+                                m["direction"] == "outbound" for m in legacy_history
+                            ),
+                        },
+                        "new": {
+                            "count": len(conversation_history),
+                            "has_outbound": any(
+                                m["direction"] == "outbound" for m in conversation_history
+                            ),
+                            "total_tokens": sum(
+                                self._estimate_tokens(m["body_text"])
+                                for m in conversation_history
+                                if m.get("body_text")
+                            ),
+                            "same_day_used": config.HISTORY_SAME_DAY_ENABLED,
+                        },
+                        "diverged": len(legacy_history) != len(conversation_history),
+                    })
+            else:
+                # Legacy path (HISTORY_CONTEXT_ENABLED=false)
+                messages = (
+                    db.query(models.Message)
+                    .filter(
+                        models.Message.conversation_id == conversation_id,
+                        models.Message.tenant_id == tenant_id,
+                    )
+                    .order_by(models.Message.received_at.desc())
+                    .limit(10)
+                    .all()
+                )
+                conversation_history = [
+                    {"direction": msg.direction, "body_text": msg.body_text}
+                    for msg in reversed(messages)
+                ]
 
         if search_results:
             draft_text = await llm_service.generate_rag_draft(

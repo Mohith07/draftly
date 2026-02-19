@@ -17,6 +17,7 @@ from app.api.api_v1.routers import (
     send_router,
     webhooks_router,
     auto_send_router,
+    ops_router,
 )
 from app.core import config
 from app.db.session import SessionLocal
@@ -37,6 +38,7 @@ openapi_tags = [
     {"name": "send", "description": "Outbound delivery requests."},
     {"name": "webhooks", "description": "Inbound provider callbacks."},
     {"name": "auto-send", "description": "Auto-send rule engine settings and rules."},
+    {"name": "ops", "description": "Daily operations summary and highlights."},
 ]
 
 app = FastAPI(
@@ -169,6 +171,12 @@ app.include_router(
     auto_send_router,
     prefix="/api/v1",
     tags=["auto-send"],
+    dependencies=[Depends(get_current_active_user)],
+)
+app.include_router(
+    ops_router,
+    prefix="/api/v1",
+    tags=["ops"],
     dependencies=[Depends(get_current_active_user)],
 )
 

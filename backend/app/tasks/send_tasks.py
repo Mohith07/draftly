@@ -113,6 +113,7 @@ def dispatch_send_request_task(self, send_request_id: int):
                     to_number=send_req.to_number,
                     msg_type="text",
                     body_text=draft.body,
+                    received_at=datetime.utcnow(),  # fix: was NULL, now set for correct history ordering
                     sent_at=datetime.utcnow(),
                 )
                 db.add(outbound_msg)

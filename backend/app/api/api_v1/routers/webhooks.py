@@ -9,8 +9,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.core import config
+from app.core.celery_app import celery_app
 from app.db import models
 from app.db.session import get_db
+from app.services.inbound_media_service import inbound_media_service
 
 logger = logging.getLogger(__name__)
 
@@ -103,16 +105,25 @@ async def whatsapp_webhook(
                 to_number = display_phone
                 msg_type = msg.get("type", "text")
 
-                # Extract body text based on message type
+                # Extract body text and media metadata based on message type
                 body_text = None
+                media_id = None
+                media_mime_type = None
+
                 if msg_type == "text":
                     body_text = (msg.get("text") or {}).get("body")
                 elif msg_type == "image":
-                    body_text = (msg.get("image") or {}).get("caption")
+                    image_data = msg.get("image") or {}
+                    body_text = image_data.get("caption")
+                    media_id = image_data.get("id")
+                    media_mime_type = image_data.get("mime_type", "image/jpeg")
                 elif msg_type == "video":
                     body_text = (msg.get("video") or {}).get("caption")
                 elif msg_type == "document":
-                    body_text = (msg.get("document") or {}).get("filename")
+                    doc_data = msg.get("document") or {}
+                    body_text = doc_data.get("filename")
+                    media_id = doc_data.get("id")
+                    media_mime_type = doc_data.get("mime_type", "")
                 elif msg_type == "reaction":
                     body_text = (msg.get("reaction") or {}).get("emoji")
 
@@ -168,14 +179,12 @@ async def whatsapp_webhook(
                 db.commit()
                 db.refresh(message)
 
-                # Trigger RAG-based draft generation for text messages
+                # Trigger async processing based on message type
                 logger.info(
                     f"[WEBHOOK] Message saved: id={message.id} type={msg_type} "
                     f"from={from_number} body={repr(body_text[:80]) if body_text else None}"
                 )
                 if msg_type == "text" and body_text:
-                    from app.core.celery_app import celery_app
-
                     celery_app.send_task(
                         "app.tasks.generate_rag_draft_task",
                         args=[
@@ -189,9 +198,33 @@ async def whatsapp_webhook(
                         f"[WEBHOOK] RAG task queued: message_id={message.id} "
                         f"conversation_id={conversation.id}"
                     )
+                elif (
+                    msg_type in ("image", "document")
+                    and media_id
+                    and inbound_media_service.is_supported(msg_type, media_mime_type or "")
+                ):
+                    celery_app.send_task(
+                        "app.tasks.process_inbound_media_task",
+                        args=[
+                            message.id,
+                            conversation.id,
+                            tenant_id,
+                            account.user_id,
+                            media_id,
+                            account.id,
+                            msg_type,
+                            media_mime_type,
+                        ],
+                    )
+                    logger.info(
+                        f"[WEBHOOK] Media task queued: message_id={message.id} "
+                        f"msg_type={msg_type} mime_type={media_mime_type}"
+                    )
                 else:
                     logger.info(
-                        f"[WEBHOOK] Skipping RAG — msg_type={msg_type} body_text={bool(body_text)}"
+                        f"[WEBHOOK] Skipping — msg_type={msg_type} "
+                        f"media_id={bool(media_id)} "
+                        f"supported={inbound_media_service.is_supported(msg_type, media_mime_type or '')}"
                     )
 
     return {"status": "ok"}

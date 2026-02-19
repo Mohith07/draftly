@@ -3,12 +3,14 @@ from datetime import datetime
 from sqlalchemy import (
     Boolean,
     Column,
+    Date,
     DateTime,
     Float,
     ForeignKey,
     Integer,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import relationship
@@ -35,6 +37,7 @@ class User(Base):
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
     is_active = Column(Boolean, default=True)
+    timezone = Column(String(64), nullable=True, server_default="UTC")
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     tenant = relationship("Tenant", back_populates="users")
@@ -196,3 +199,73 @@ class AutoSendRule(Base):
     updated_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
+class DailySummary(Base):
+    __tablename__ = "daily_summaries"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id", "account_id", "summary_date",
+            name="uq_daily_summaries_tenant_account_date",
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=False, index=True)
+    account_id = Column(Integer, ForeignKey("whatsapp_accounts.id"), nullable=True, index=True)
+    summary_date = Column(String(10), nullable=False, index=True)  # "YYYY-MM-DD" in local tz
+    timezone = Column(String(64), nullable=False, server_default="UTC")
+    # KPI fields
+    inbound_count = Column(Integer, nullable=False, default=0)
+    outbound_count = Column(Integer, nullable=False, default=0)
+    unresolved_count = Column(Integer, nullable=False, default=0)
+    auto_sent_count = Column(Integer, nullable=False, default=0)
+    manual_sent_count = Column(Integer, nullable=False, default=0)
+    failed_send_count = Column(Integer, nullable=False, default=0)
+    # Audit / reproducibility
+    computed_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    window_start_utc = Column(DateTime, nullable=False)
+    window_end_utc = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    tenant = relationship("Tenant")
+    account = relationship("WhatsAppAccount")
+    items = relationship(
+        "DailySummaryItem",
+        back_populates="summary",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class DailySummaryItem(Base):
+    __tablename__ = "daily_summary_items"
+    __table_args__ = (
+        UniqueConstraint(
+            "summary_id", "item_key",
+            name="uq_daily_summary_items_summary_key",
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    summary_id = Column(
+        Integer,
+        ForeignKey("daily_summaries.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    tenant_id = Column(Integer, ForeignKey("tenants.id"), nullable=False, index=True)
+    highlight_type = Column(String(32), nullable=False)  # sla_at_risk|failed_send_cluster|repeated_contact
+    item_key = Column(String(255), nullable=False)  # stable key for idempotent upsert
+    description = Column(Text, nullable=False)
+    conversation_id = Column(Integer, ForeignKey("conversations.id"), nullable=True)
+    account_id = Column(Integer, ForeignKey("whatsapp_accounts.id"), nullable=True)
+    meta = Column(JSONB, nullable=True)
+    is_reviewed = Column(Boolean, nullable=False, default=False, server_default="false")
+    reviewed_at = Column(DateTime, nullable=True)
+    reviewed_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    summary = relationship("DailySummary", back_populates="items")
+    tenant = relationship("Tenant")
+    reviewer = relationship("User", foreign_keys=[reviewed_by])

@@ -9,6 +9,7 @@ import { InboxPage } from './pages/InboxPage';
 import { ConnectPage } from './pages/ConnectPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { KnowledgePage } from './pages/KnowledgePage';
+import { DailySummaryPage } from './pages/DailySummaryPage';
 import { KnowledgeList, KnowledgeEdit, KnowledgeCreate } from './resources/Knowledge';
 import { DraftList, DraftEdit, DraftCreate } from './resources/Drafts';
 import { DraftlyLayout } from './Layout';
@@ -46,6 +47,7 @@ export const Admin: FC = () => {
         <Route path="/inbox" element={<InboxPage />} />
         <Route path="/knowledge" element={<KnowledgePage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/daily-summary" element={<DailySummaryPage />} />
       </CustomRoutes>
       <Resource name="knowledge" list={KnowledgeList} edit={KnowledgeEdit} create={KnowledgeCreate} />
       <Resource name="drafts" list={DraftList} edit={DraftEdit} create={DraftCreate} />

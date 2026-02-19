@@ -36,3 +36,13 @@ MAX_FILE_SIZE_MB = int(os.getenv("MAX_FILE_SIZE_MB", "50"))
 
 # Webhooks
 WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "")
+
+# --- Conversation History Selector ---
+HISTORY_CONTEXT_ENABLED = os.getenv("HISTORY_CONTEXT_ENABLED", "true").lower() == "true"
+# Clamped to [1, 100] to prevent runaway DB fetches from misconfigured env vars
+HISTORY_MAX_CANDIDATES = max(1, min(int(os.getenv("HISTORY_MAX_CANDIDATES", "12")), 100))
+HISTORY_MAX_TOKENS = max(50, min(int(os.getenv("HISTORY_MAX_TOKENS", "500")), 4000))
+HISTORY_LOOKBACK_HOURS = max(1, min(int(os.getenv("HISTORY_LOOKBACK_HOURS", "24")), 168))
+HISTORY_SAME_DAY_ENABLED = os.getenv("HISTORY_SAME_DAY_ENABLED", "true").lower() == "true"
+# Default false — enable only in staging during rollout validation; disable after stabilisation
+HISTORY_SHADOW_LOG_ENABLED = os.getenv("HISTORY_SHADOW_LOG_ENABLED", "false").lower() == "true"
