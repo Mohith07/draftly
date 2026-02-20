@@ -1,6 +1,6 @@
 """Fix daily_summaries unique constraint and add send_requests composite indexes
 
-Revision ID: 0015_fix_daily_summaries_unique_and_sr_indexes
+Revision ID: 0015_fix_daily_sr_indexes
 Revises: 0014_add_daily_summaries_tables
 Create Date: 2026-02-19
 
@@ -17,7 +17,7 @@ Changes:
 from alembic import op
 import sqlalchemy as sa
 
-revision = "0015_fix_daily_summaries_unique_and_sr_indexes"
+revision = "0015_fix_daily_sr_indexes"
 down_revision = "0014_add_daily_summaries_tables"
 branch_labels = None
 depends_on = None

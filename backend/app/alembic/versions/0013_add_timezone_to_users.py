@@ -1,7 +1,7 @@
 """add timezone column to users
 
 Revision ID: 0013_add_timezone_to_users
-Revises: 0012_add_wamsg_conversation_index
+Revises: 0012_wamsg_conv_idx
 Create Date: 2026-02-19
 """
 
@@ -9,7 +9,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision = "0013_add_timezone_to_users"
-down_revision = "0012_add_wamsg_conversation_index"
+down_revision = "0012_wamsg_conv_idx"
 branch_labels = None
 depends_on = None
 
