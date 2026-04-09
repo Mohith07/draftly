@@ -23,7 +23,7 @@ class DocumentService:
     def __init__(self):
         self.s3_client = None
         s3_region = (config.S3_REGION or "").strip()
-        if config.S3_BUCKET and config.S3_ACCESS_KEY and config.S3_SECRET_KEY and s3_region:
+        if config.FILE_STORAGE_BACKEND == "s3":
             try:
                 self.s3_client = boto3.client(
                     "s3",

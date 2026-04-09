@@ -22,7 +22,10 @@ const getInitialTheme = (): Theme => {
     return stored;
   }
 
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  const supportsMatchMedia = typeof window.matchMedia === 'function';
+  return supportsMatchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light';
 };
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

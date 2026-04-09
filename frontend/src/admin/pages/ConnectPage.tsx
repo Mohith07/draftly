@@ -22,7 +22,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { useNotify } from 'react-admin';
-import { getToken } from '../../utils/auth';
+import { authFetch } from '../../utils/auth';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -69,6 +69,7 @@ const pickPreferredAccount = (accounts: ConnectedAccount[]): ConnectedAccount | 
 // ---------------------------------------------------------------------------
 const META_APP_ID = import.meta.env.VITE_META_APP_ID ?? '1415751810028345';
 const META_CONFIG_ID = import.meta.env.VITE_META_CONFIG_ID ?? '2700099737004634';
+const WHATSAPP_VERIFY_TOKEN = import.meta.env.VITE_WHATSAPP_VERIFY_TOKEN ?? 'configure-in-backend-env';
 
 // ---------------------------------------------------------------------------
 // Component
@@ -96,7 +97,7 @@ export const ConnectPage: React.FC = () => {
     typeof window === 'undefined'
       ? 'https://app.draftly.ai/api/v1/webhooks/whatsapp'
       : `${window.location.origin}/api/v1/webhooks/whatsapp`;
-  const verifyToken = 'draftly-verify-token';
+  const verifyToken = WHATSAPP_VERIFY_TOKEN;
 
   const isManualConfigured = Boolean(form.wabaId && form.phoneNumberId && form.accessToken);
   const isConnected = connectedAccount?.status === 'connected' || isManualConfigured;
@@ -122,16 +123,8 @@ export const ConnectPage: React.FC = () => {
     let active = true;
 
     const loadExistingAccount = async () => {
-      const token = getToken();
-      if (!token) {
-        return;
-      }
       try {
-        const res = await fetch('/api/v1/accounts', {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const res = await authFetch('/api/v1/accounts');
         if (!res.ok) {
           return;
         }
@@ -154,11 +147,10 @@ export const ConnectPage: React.FC = () => {
     setOauthStatus('loading');
     setOauthError('');
     try {
-      const res = await fetch('/api/v1/accounts/meta-oauth', {
+      const res = await authFetch('/api/v1/accounts/meta-oauth', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${getToken()}`,
         },
         body: JSON.stringify({ code, redirect_uri: oauthRedirectUri }),
       });
@@ -170,7 +162,10 @@ export const ConnectPage: React.FC = () => {
         notify('WhatsApp connected successfully', { type: 'success' });
       } else {
         const err = await res.json().catch(() => ({}));
-        const msg = err?.message ?? 'Connection failed. Please try again.';
+        const msg =
+          res.status === 401
+            ? 'Your session expired. Please sign in again before connecting WhatsApp.'
+            : err?.message ?? 'Connection failed. Please try again.';
         setOauthError(msg);
         setOauthStatus('error');
       }

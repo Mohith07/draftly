@@ -26,6 +26,7 @@ import AutorenewIcon from '@mui/icons-material/Autorenew';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import { authFetch } from '../../utils/auth';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -70,12 +71,8 @@ type WhatsAppAccount = {
 
 // ── API helpers ──────────────────────────────────────────────────────────────
 
-const getToken = () => localStorage.getItem('token');
-
 const fetchJson = async (url: string): Promise<any> => {
-  const res = await fetch(url, {
-    headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : undefined,
-  });
+  const res = await authFetch(url);
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error((err as any)?.message || `HTTP ${res.status}`);
@@ -84,10 +81,11 @@ const fetchJson = async (url: string): Promise<any> => {
 };
 
 const patchJson = async (url: string, body: Record<string, unknown>): Promise<void> => {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  const token = getToken();
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  const res = await fetch(url, { method: 'PATCH', headers, body: JSON.stringify(body) });
+  const res = await authFetch(url, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
   if (!res.ok && res.status !== 204) {
     throw new Error(`PATCH failed: HTTP ${res.status}`);
   }

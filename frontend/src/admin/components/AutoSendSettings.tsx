@@ -24,6 +24,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import AddIcon from '@mui/icons-material/Add';
 import { useNotify } from 'react-admin';
+import { authFetch } from '../../utils/auth';
 
 interface RuleCondition {
   type: 'confidence_gte' | 'phone_number_match' | 'keyword_match';
@@ -41,10 +42,7 @@ interface AutoSendRule {
 }
 
 const fetchJson = async (url: string) => {
-  const token = localStorage.getItem('token');
-  const res = await fetch(url, {
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-  });
+  const res = await authFetch(url);
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: 'Request failed' }));
     throw new Error(err.detail || 'Request failed');
@@ -53,12 +51,9 @@ const fetchJson = async (url: string) => {
 };
 
 const apiRequest = async (url: string, method: string, body?: unknown) => {
-  const token = localStorage.getItem('token');
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  const res = await fetch(url, {
+  const res = await authFetch(url, {
     method,
-    headers,
+    headers: { 'Content-Type': 'application/json' },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {

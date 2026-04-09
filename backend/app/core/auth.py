@@ -20,7 +20,10 @@ async def get_current_user(
             token, security.SECRET_KEY, algorithms=[security.ALGORITHM]
         )
         email: str = payload.get("sub")
+        token_type: str = payload.get("type", "access")
         if email is None:
+            raise credentials_exception
+        if token_type != "access":
             raise credentials_exception
         permissions: str = payload.get("permissions", "user")
         token_data = schemas.TokenData(email=email, permissions=permissions)

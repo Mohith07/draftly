@@ -1,10 +1,11 @@
-import os
 import logging
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
+from redis import Redis
+from sqlalchemy import text
 import uvicorn
 
 from app.api.api_v1.routers import (
@@ -20,10 +21,8 @@ from app.api.api_v1.routers import (
     ops_router,
 )
 from app.core import config
-from app.db.session import SessionLocal
+from app.db.session import engine
 from app.core.auth import get_current_active_user
-from app.core.celery_app import celery_app
-from app import tasks
 
 logger = logging.getLogger(__name__)
 
@@ -48,22 +47,10 @@ app = FastAPI(
     openapi_tags=openapi_tags,
 )
 
-def get_cors_origins():
-    env_origins = os.getenv("CORS_ORIGINS", "")
-    origins = [origin.strip() for origin in env_origins.split(",") if origin.strip()]
-    if origins:
-        return origins
-    return [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:4173",
-        "http://127.0.0.1:4173",
-    ]
-
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=get_cors_origins(),
+    allow_origins=config.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -109,12 +96,32 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     )
 
 
-@app.middleware("http")
-async def db_session_middleware(request: Request, call_next):
-    request.state.db = SessionLocal()
-    response = await call_next(request)
-    request.state.db.close()
-    return response
+def _collect_readiness_checks():
+    checks = {"database": "ok", "redis": "ok"}
+
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception:
+        logger.exception("Database readiness check failed")
+        checks["database"] = "error"
+
+    redis_client = None
+    try:
+        redis_client = Redis.from_url(
+            config.REDIS_URL,
+            socket_connect_timeout=2,
+            socket_timeout=2,
+        )
+        redis_client.ping()
+    except Exception:
+        logger.exception("Redis readiness check failed")
+        checks["redis"] = "error"
+    finally:
+        if redis_client is not None:
+            redis_client.close()
+
+    return checks
 
 
 @app.get("/api/v1")
@@ -122,10 +129,27 @@ async def root():
     return {"message": "Draftly API"}
 
 
-@app.get("/api/v1/task")
-async def example_task():
-    celery_app.send_task("app.tasks.example_task", args=["Hello World"])
-    return {"message": "success"}
+@app.get("/health/live")
+async def health_live():
+    return {"status": "ok"}
+
+
+@app.get("/health/ready")
+async def health_ready():
+    checks = _collect_readiness_checks()
+    failures = [name for name, state in checks.items() if state != "ok"]
+    return JSONResponse(
+        status_code=status.HTTP_200_OK if not failures else status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "status": "ok" if not failures else "degraded",
+            "checks": checks,
+        },
+    )
+
+
+@app.get("/health")
+async def health():
+    return await health_ready()
 
 
 # Routers

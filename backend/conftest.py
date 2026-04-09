@@ -1,18 +1,23 @@
+import os
+
+os.environ.setdefault("APP_ENV", "test")
+os.environ.setdefault("SECRET_KEY", "test-secret-key")
+
 import pytest
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy_utils import database_exists, create_database, drop_database
 from fastapi.testclient import TestClient
 import typing as t
 
 from app.core import config, security
-from app.db.session import Base, get_db
+from app.db.session import Base, get_db, normalize_database_url
 from app.db import models
 from app.main import app
 
 
 def get_test_db_url() -> str:
-    return f"{config.SQLALCHEMY_DATABASE_URI}_test"
+    return normalize_database_url(f"{config.SQLALCHEMY_DATABASE_URI}_test")
 
 
 @pytest.fixture
@@ -59,11 +64,12 @@ def create_test_db():
     test_db_url = get_test_db_url()
 
     # Create the test database
-    assert not database_exists(
-        test_db_url
-    ), "Test database already exists. Aborting tests."
+    if database_exists(test_db_url):
+        drop_database(test_db_url)
     create_database(test_db_url)
     test_engine = create_engine(test_db_url)
+    with test_engine.begin() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(test_engine)
 
     # Run the tests
