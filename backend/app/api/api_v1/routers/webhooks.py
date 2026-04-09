@@ -21,7 +21,7 @@ webhooks_router = r = APIRouter()
 
 def verify_webhook_signature(raw_body: bytes, signature_header: Optional[str]) -> bool:
     if not config.WEBHOOK_SECRET:
-        return True
+        return not config.REQUIRE_WEBHOOK_SIGNATURE
     if not signature_header:
         return False
     secret = config.WEBHOOK_SECRET.encode("utf-8")

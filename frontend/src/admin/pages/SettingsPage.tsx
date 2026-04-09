@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Autocomplete, Box, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { AutoSendSettings } from '../components/AutoSendSettings';
+import { authFetch } from '../../utils/auth';
 
 const STORAGE_KEY = 'draftly.defaultTone';
 
@@ -28,10 +29,7 @@ export const SettingsPage: React.FC = () => {
 
   // Load saved timezone from server on mount
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    fetch('/api/v1/users/me', {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    })
+    authFetch('/api/v1/users/me')
       .then((r) => r.json())
       .then((user: any) => {
         if (user?.timezone) setUserTimezone(user.timezone);
@@ -45,12 +43,10 @@ export const SettingsPage: React.FC = () => {
     setTzSaving(true);
     setTzError(null);
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('/api/v1/users/me', {
+      const res = await authFetch('/api/v1/users/me', {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({ timezone: newTz }),
       });

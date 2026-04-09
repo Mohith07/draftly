@@ -39,6 +39,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ErrorIcon from '@mui/icons-material/Error';
 import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
+import { authFetch, getToken, refreshSession } from '../../utils/auth';
 
 type DocumentStatus = 'pending' | 'processing' | 'completed' | 'failed';
 
@@ -94,16 +95,7 @@ const DOC_TYPE_OPTIONS = [
 ];
 
 const fetchJson = async (url: string, options?: RequestInit) => {
-  const token = localStorage.getItem('token');
-  const headers = {
-    ...(options?.headers || {}),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-
-  const res = await fetch(url, {
-    ...options,
-    headers,
-  });
+  const res = await authFetch(url, options);
 
   if (!res.ok) {
     const error = await res.json().catch(() => ({ detail: 'Request failed' }));
@@ -301,7 +293,10 @@ export const KnowledgePage: React.FC = () => {
     }
 
     try {
-      const token = localStorage.getItem('token');
+      const token = getToken() ?? await refreshSession();
+      if (!token) {
+        throw new Error('Your session expired. Please sign in again and retry the upload.');
+      }
       const xhr = new XMLHttpRequest();
 
       xhr.upload.addEventListener('progress', (e) => {
@@ -326,6 +321,7 @@ export const KnowledgePage: React.FC = () => {
         });
 
         xhr.open('POST', '/api/v1/knowledge/documents/upload');
+        xhr.withCredentials = true;
         if (token) {
           xhr.setRequestHeader('Authorization', `Bearer ${token}`);
         }

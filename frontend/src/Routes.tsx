@@ -1,16 +1,17 @@
-import React, { FC, useEffect } from 'react';
+import React, { FC, useEffect, useState } from 'react';
 import { Routes as RouterRoutes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import { Login, SignUp, LandingPage } from './views';
 import { Admin } from './admin';
-import { logout } from './utils/auth';
+import { bootstrapSession, logoutAndRevoke } from './utils/auth';
 
 const Logout: FC = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    logout();
-    navigate('/login', { replace: true });
+    void logoutAndRevoke().finally(() => {
+      navigate('/login', { replace: true });
+    });
   }, [navigate]);
 
   return null;
@@ -25,14 +26,34 @@ const AdminLoginRedirect: FC = () => {
   return <Navigate to={target} replace />;
 };
 
-export const Routes: FC = () => (
-  <RouterRoutes>
-    <Route path="/admin/login" element={<AdminLoginRedirect />} />
-    <Route path="/admin/*" element={<Admin />} />
-    <Route path="/" element={<LandingPage />} />
-    <Route path="/login" element={<Login />} />
-    <Route path="/signup" element={<SignUp />} />
-    <Route path="/logout" element={<Logout />} />
-    <Route path="*" element={<Navigate to="/" replace />} />
-  </RouterRoutes>
-);
+export const Routes: FC = () => {
+  const [bootstrapped, setBootstrapped] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void bootstrapSession().finally(() => {
+      if (active) {
+        setBootstrapped(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!bootstrapped) {
+    return null;
+  }
+
+  return (
+    <RouterRoutes>
+      <Route path="/admin/login" element={<AdminLoginRedirect />} />
+      <Route path="/admin/*" element={<Admin />} />
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<SignUp />} />
+      <Route path="/logout" element={<Logout />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </RouterRoutes>
+  );
+};

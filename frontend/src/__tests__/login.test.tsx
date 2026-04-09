@@ -12,6 +12,6 @@ describe('Login view', () => {
     );
     expect(login.getByText('Email')).toBeInTheDocument();
     expect(login.getByText('Password')).toBeInTheDocument();
-    expect(login.getByText('Login')).toBeInTheDocument();
+    expect(login.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 });

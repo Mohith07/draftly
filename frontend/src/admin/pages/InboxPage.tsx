@@ -26,6 +26,7 @@ import { useTheme } from '@mui/material/styles';
 import { useNotify } from 'react-admin';
 import LinkIcon from '@mui/icons-material/Link';
 import { useNavigate } from 'react-router-dom';
+import { authFetch } from '../../utils/auth';
 
 type Conversation = {
   id: number;
@@ -64,19 +65,17 @@ type Draft = {
 };
 
 const fetchJson = async (url: string) => {
-  const token = localStorage.getItem('token');
-  const res = await fetch(url, {
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-  });
+  const res = await authFetch(url);
   if (!res.ok) throw new Error('Failed to fetch');
   return res.json();
 };
 
 const postJson = async (url: string, body: Record<string, unknown>, method = 'POST') => {
-  const token = localStorage.getItem('token');
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  const res = await fetch(url, { method, headers, body: JSON.stringify(body) });
+  const res = await authFetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: 'Request failed' }));
     throw new Error(err.detail || 'Request failed');
